@@ -51,6 +51,10 @@
     building({ id:'stone', label:'花园', cx:1750, cy:820, w:520, h:80, floors:0, special:'stone' }),
     building({ id:'flagstage', label:'', cx:1750, cy:960, w:190, h:95, floors:0, special:'flagstage' }),
     building({ id:'guard', label:'东门', cx:3420, cy:1220, w:190, h:120, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
+    // 进东门右手(北): 门岗警卫室, 紧挨着电动车/自行车车棚; 左手(南): 体育器材室
+    building({ id:'bike-shed', label:'电动车自行车车棚', cx:3480, cy:845, w:120, h:190, floors:1, roof:'#3f6fb5', facade:'#efe3cb' }),
+    building({ id:'guard-room', label:'门岗警卫室', cx:3480, cy:1045, w:120, h:150, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
+    building({ id:'sports-equip', label:'体育器材室', cx:3480, cy:1780, w:120, h:170, floors:1, roof:'#7a8aa0', facade:'#ecefe8' }),
     building({ id:'guard-west', label:'东南门', cx:3420, cy:2280, w:190, h:120, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'bookstore', label:'东北门', cx:3420, cy:620, w:190, h:120, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     { id:'wall', label:'留言墙', x:WALL.x, y:WALL.y, w:WALL.w, h:WALL.h, floors:0, special:'wall' }
@@ -253,6 +257,7 @@
     bookstore: { label:'东北门', w:800, h:580, floor:'#e0cda6', floor2:'#d2ba8e', wall:'#f4ead2', accent:'#c98a2d' },
     clinic:    { label:'医务室', w:800, h:580, floor:'#e6efec', floor2:'#d4e2dc', wall:'#f2f7f4', accent:'#5b8c5a' },
     hall:      { label:'综合楼大厅', w:1020, h:660, floor:'#e9dfc6', floor2:'#dbcdaa', wall:'#f8f1de', accent:'#e8732a' },
+    sports:    { label:'体育器材室', w:900, h:620, floor:'#d5d8d2', floor2:'#c2c7c0', wall:'#ecefe8', accent:'#7a8aa0' },
     equipment: { label:'车棚', w:900, h:620, floor:'#d5d8d2', floor2:'#c2c7c0', wall:'#ecefe8', accent:'#7a8aa0' },
     bath:      { label:'打水水管处', w:940, h:620, floor:'#d7e6ea', floor2:'#c2d8de', wall:'#eaf3f5', accent:'#3d8fa8' },
     'toilet-m': { label:'男厕所', w:800, h:580, floor:'#e2e8e6', floor2:'#cfdad6', wall:'#eef3f1', accent:'#3a6ea8' },
@@ -368,7 +373,7 @@
         F('bench', bx - 95, by - 24, 190, 48);
         Seat('hall-bench-' + r + '-' + c, bx, by + 48, 'sit', 'rest', '坐下休息', 'up', bx + 84, by + 76);
       }); });
-    } else if (type === 'equipment') {
+    } else if (type === 'equipment' || type === 'sports') {
       F('locker', 90, 40, 720, 62);
       F('rack', 60, 190, 190, 110, { balls:'basket' });
       F('rack', 60, 350, 190, 110, { balls:'football' });
@@ -418,7 +423,7 @@
     if (id.indexOf('teach') === 0) return 'classroom';
     if (id.indexOf('wc-') === 0) return null; // 厕所男女双门，见下方 ENTRANCES 特殊处理
     return { canteen:'canteen', market:'market', library:'library', bookstore:'bookstore',
-      clinic:'clinic', main:'hall', changing:'equipment', bathhouse:'bath', guard:'guard', 'guard-west':'guard' }[id] || null;
+      clinic:'clinic', main:'hall', changing:'equipment', bathhouse:'bath', guard:'guard', 'guard-west':'guard', 'guard-room':'guard', 'bike-shed':'equipment', 'sports-equip':'sports' }[id] || null;
   }
   // 可进入建筑的门（南侧中部；连通长楼两段各一扇，场景独立）
   var ENTRANCES = [];
@@ -477,14 +482,7 @@
   }
 
   /* 打卡寻宝：6 个打卡点（集齐解锁称号「校园打卡达人」），radius 内可打卡 */
-  var CHECKINS = [
-    { id:'gate', label:'东门', x:3380, y:1400, radius:180 },
-    { id:'stone', label:'花园', x:1750, y:900, radius:190 },
-    { id:'statue', label:'花园', x:1750, y:860, radius:170 },
-    { id:'track', label:'大操场', x:560, y:420, radius:260 },
-    { id:'canteen', label:'食堂门口', x:1980, y:700, radius:170 },
-    { id:'library', label:'实验楼门口', x:1880, y:1400, radius:170 }
-  ];
+  var CHECKINS = []; // 本校暂不做打卡玩法
   function checkinById(id) {
     for (var i = 0; i < CHECKINS.length; i++) if (CHECKINS[i].id === id) return CHECKINS[i];
     return null;
@@ -494,30 +492,7 @@
      与上面的寻宝打卡分开计数；站在 radius 内出现「📸 打卡拍照」，
      拍照时镜头自动拉到构图中心，成片带边框贴纸，可保存发抖音/朋友圈。
      frameW 为构图希望纳入的画面宽度（世界像素），越大镜头拉得越远。 */
-  var PHOTO_SPOTS = [
-    { id:'photo-gate', label:'学校大门', slogan:'回学校啦！', color:'#e0342c',
-      x:SPAWN.x, y:SPAWN.y, focusX:SPAWN.x, focusY:SPAWN.y + 58, radius:175, frameW:820 },
-    { id:'photo-wall', label:'留言墙', slogan:'把青春贴在墙上', color:'#e88ca0',
-      x:WALL.cx + 142, y:WALL.cy + 92, focusX:WALL.cx + 72, focusY:WALL.cy - 8, radius:175, frameW:700 },
-    { id:'photo-stone', label:'花园', slogan:'青春不散场', color:'#c0392b',
-      x:1750, y:900, focusX:1750, focusY:820, radius:175, frameW:760 },
-    { id:'photo-main', label:'综合楼前', slogan:'那年夏天', color:'#d96a35',
-      x:1880, y:1980, focusX:1880, focusY:1780, radius:185, frameW:1040 },
-    { id:'photo-statue', label:'花园', slogan:'捧着一颗心来', color:'#7a9a5b',
-      x:STATUE.cx, y:STATUE.baseY + 86, focusX:STATUE.cx, focusY:STATUE.baseY - 92, radius:170, frameW:620 },
-    { id:'photo-gaokao', label:'高考倒计时牌', slogan:'那年我们一起高考', color:'#e0342c',
-      x:GAOKAO_SIGN.cx - 118, y:GAOKAO_SIGN.baseY + 13,
-      focusX:GAOKAO_SIGN.cx - 18, focusY:GAOKAO_SIGN.baseY - 76, radius:175, frameW:620 },
-    { id:'photo-track-flag', label:'操场升旗台', slogan:'操场上的风', color:'#2e7d4f',
-      x:TRACK_FLAG.cx, y:TRACK_FLAG.baseY + 82,
-      focusX:TRACK_FLAG.cx, focusY:TRACK_FLAG.baseY - 62, radius:180, frameW:760 },
-    { id:'photo-basketball', label:'篮球场', slogan:'青春在球场', color:'#e67e22',
-      x:COURTS.x - 72, y:COURTS.y + COURTS.h / 2,
-      focusX:COURTS.x + COURTS.w / 2 - 36, focusY:COURTS.y + COURTS.h / 2, radius:185, frameW:820 },
-    { id:'photo-memorial', label:'青春纪念墙', slogan:'时光不老 · 青春不散场', color:'#b03a5b',
-      x:MEMORIAL_WALL.cx, y:MEMORIAL_WALL.baseY + 108,
-      focusX:MEMORIAL_WALL.cx, focusY:MEMORIAL_WALL.baseY - 92, radius:190, frameW:780 }
-  ];
+  var PHOTO_SPOTS = []; // 本校暂不做拍照打卡玩法
   function photoSpotById(id) {
     for (var i = 0; i < PHOTO_SPOTS.length; i++) if (PHOTO_SPOTS[i].id === id) return PHOTO_SPOTS[i];
     return null;

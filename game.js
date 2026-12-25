@@ -1,7 +1,7 @@
 'use strict';
 /* 深州市旧州中学像素校园 - 前端（Netlify / Render 同源 / Cloudflare 镜像共用） */
 const M = window.CampusMap;
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id) || document.createElement('div'); // 已去掉躲猫猫/打卡/拍照UI，缺失元素用空节点兜底
 const canvas = $('game'), ctx = canvas.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
 function resize() {
@@ -5618,8 +5618,7 @@ function memoirData() {
   const seed = memoirHash(me.name + '|' + me.cohort + '|' + myCheckins.size + '|' +
     photoDone.size + '|' + mine.length + '|' +
     (memoirAnswers ? memoirAnswers.a.join(',') + '|' + memoirAnswers.words : ''));
-  const title = me.title || (photoDone.size >= M.PHOTO_SPOTS.length ? '拍照打卡达人'
-    : mine.length >= 5 ? '留言墙常客' : myCheckins.size >= 3 ? '校园探索者' : '旧州学子');
+  const title = me.title || (mine.length >= 5 ? '留言墙常客' : '旧州学子');
   const hue = opts ? (opts[0].hue + opts[3].hue) / 2 : seed % 360;
   const place = opts ? opts[0].kw : '校园';
   loadMemoirPhotos();
@@ -5723,24 +5722,6 @@ function buildMemoir(keepPage) {
         : '<p class="memoir-quote">还没有答题记录。</p>') +
       (d.words ? '<div class="memoir-words">💌「' + escHtml(d.words) + '」</div>' : '') +
       '</div>',
-    '<div class="memoir-page" style="' + memoirPageBg(d.hue, 2) + '">' +
-      '<h2>📍 我的校园足迹</h2>' +
-      '<div class="memoir-big">' + myCheckins.size + ' / ' + M.CHECKINS.length + '</div>' +
-      '<p class="mp-sub">' + (myCheckins.size >= M.CHECKINS.length
-        ? '六个地方都走遍啦，称号「校园打卡达人」是你的！'
-        : '还差 ' + (M.CHECKINS.length - myCheckins.size) + ' 个地方，集齐解锁称号') + '</p>' +
-      '<div class="memoir-bar"><i style="width:' +
-        Math.round(myCheckins.size / M.CHECKINS.length * 100) + '%;background:hsl(' + d.hue + ',65%,48%)"></i></div>' +
-      '<div class="memoir-list">' + checkList + '</div></div>',
-    '<div class="memoir-page" style="' + memoirPageBg(d.hue, 3) + '">' +
-      '<h2>📸 拍照打卡</h2>' +
-      '<div class="memoir-big">' + photoDone.size + ' / ' + M.PHOTO_SPOTS.length + '</div>' +
-      '<p class="mp-sub">' + (photoDone.size >= M.PHOTO_SPOTS.length
-        ? '九处怀念打卡点全拍完，回忆杀拉满！'
-        : '去粉色相机标记处拍一张，存下你的回忆') + '</p>' +
-      '<div class="memoir-bar"><i style="width:' +
-        Math.round(photoDone.size / M.PHOTO_SPOTS.length * 100) + '%;background:hsl(' + ((d.hue + 76) % 360) + ',65%,48%)"></i></div>' +
-      '<div class="memoir-list">' + photoList + '</div></div>',
     '<div class="memoir-page" style="' + memoirPageBg(d.hue, 4) + '">' +
       '<h2>💌 留言墙上的我</h2>' +
       '<div class="memoir-stats">' +
@@ -5898,8 +5879,6 @@ function paintMemoirCard(d, dateStr, photoImgs) {
   g.font = '600 38px "PingFang SC","Microsoft YaHei",sans-serif';
   g.fillStyle = 'hsl(' + d.hue + ',42%,28%)';
   const lines = [
-    '📍 校园打卡 ' + myCheckins.size + ' / ' + M.CHECKINS.length,
-    '📸 拍照打卡 ' + photoDone.size + ' / ' + M.PHOTO_SPOTS.length,
     '💌 留言 ' + d.mine.length + ' 条 · 收到点赞 ' + d.likesGot,
     '⏳ 在校园里 ' + fmtDuration(d.onlineSec)
   ];
