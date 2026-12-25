@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>深州市旧州中学像素校园</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="splash.jpg">
+</head>
+<body>
+<div id="splash">
+  <div class="splash-glow g1"></div>
+  <div class="splash-glow g2"></div>
+  <div class="splash-glow g3"></div>
+  <div class="splash-particles"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="splash-center">
+    <div class="splash-name">谢承1</div>
+    <div class="splash-line"></div>
+    <div class="splash-sub">抖音 Xcheng1312</div>
+  </div>
+  <img class="splash-poster" src="splash.jpg" alt="全民反诈 · 你我同行公益海报">
+  <button id="splash-skip" type="button">跳过</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="info">
+    <button id="info-toggle" type="button" aria-expanded="true" title="收起信息">▴</button>
+    <div class="school">深州市旧州中学</div>
+    <div class="motto">深州市旧州中学</div>
+    <div id="online">● 连接中…</div>
+    <div id="weather">🌤️ 深州天气加载中…</div>
+    <div id="schedule">🔔 作息加载中…</div>
+    <div id="dongzhi" class="hidden"></div>
+    <div id="checkin-progress"></div>
+    <div id="photo-progress"></div>
+  </div>
+  <div id="announce-bar" class="hidden">
+    <span id="announce-text">📢</span>
+    <button id="announce-close" type="button">×</button>
+  </div>
+  <canvas id="minimap" width="132" height="180"></canvas>
+  <div id="topbtns">
+    <button id="btn-wall" type="button">留言墙</button>
+    <button id="btn-look" type="button">改形象</button>
+  </div>
+  <div id="topbtns2">
+    <button id="btn-online" type="button">👥 在线</button>
+    <button id="btn-photo" type="button">📷 拍照</button>
+    <button id="btn-memoir" type="button">📖 回忆录 <span id="memoir-count" class="memoir-count hidden"></span></button>
+    <button id="btn-hide" type="button">🫣 躲猫猫</button>
+    <button id="btn-bell" type="button">🔔</button>
+    <button id="btn-author-unlock" type="button" class="hidden">🔑 作者解锁</button>
+    <button id="btn-announce" type="button" class="hidden">📢 发公告</button>
+    <button id="btn-admin" type="button" class="hidden">🛠 管理留言</button>
+  </div>
+  <div id="emote-bar">
+    <button type="button" data-emote="wave" title="挥手">👋</button>
+    <button type="button" data-emote="jump" title="跳一下">🦘</button>
+    <button type="button" data-emote="heart" title="比心">❤️</button>
+    <button type="button" data-emote="clap" title="鼓掌">👏</button>
+  </div>
+  <button id="btn-checkin" type="button" class="hidden">📍 打卡</button>
+  <button id="btn-photo-spot" type="button" class="hidden">📸 打卡拍照</button>
+  <button id="btn-phone" type="button" class="hidden">☎️ 打电话</button>
+  <button id="btn-note" type="button" class="hidden">留言</button>
+  <button id="btn-greet" type="button" class="hidden">⭐ 和谢承1打招呼</button>
+  <button id="btn-gaokao" type="button" class="hidden">🎓 高考倒计时</button>
+  <button id="btn-fruit" type="button" class="hidden">🍎 买水果</button>
+  <button id="btn-hide-join" type="button" class="hidden">🫣 加入躲猫猫</button>
+  <div id="hide-banner" class="hidden"><span id="hide-banner-text"></span>
+    <button id="hide-quit" type="button">退出</button></div>
+  <div id="hide-panel" class="hidden">
+    <div class="panel-head"><span>🫣 躲猫猫</span>
+      <button id="hide-close" type="button">×</button></div>
+    <div id="hide-body"></div>
+    <div id="hide-actions"></div>
+  </div>
+  <button id="btn-activity" type="button" class="hidden">打乒乓球</button>
+  <button id="btn-activity-leave" type="button" class="hidden">退出活动</button>
+  <button id="btn-bb-pass" type="button" class="hidden">传球</button>
+  <button id="btn-enter-building" type="button" class="hidden">进入</button>
+  <button id="btn-exit-building" type="button" class="hidden">出去</button>
+  <button id="btn-seat" type="button" class="hidden">坐下</button>
+  <button id="btn-dorm-talk" type="button" class="hidden">💬 和舍友说话</button>
+  <button id="btn-clinic-talk" type="button" class="hidden">💬 和阿姨说话</button>
+  <div id="dorm-talk-bar" class="hidden">
+    <input id="dorm-talk-input" maxlength="30" placeholder="说点什么…（30字内）" autocomplete="off" enterkeyhint="send">
+    <button id="dorm-talk-send" type="button">发送</button>
+  </div>
+  <div id="clinic-panel" class="hidden">
+    <div class="panel-head"><span>🩺 医务室阿姨</span>
+      <button id="clinic-close" type="button">×</button></div>
+    <div id="clinic-log"></div>
+    <div id="clinic-opts"></div>
+  </div>
+  <div id="scene-label" class="hidden"></div>
+  <div id="fade"></div>
+  <button id="btn-bb-shoot" type="button" class="hidden">🏀<span>投篮</span></button>
+  <div id="activity-prompt" class="hidden"></div>
+  <div id="joystick"><div id="stick"></div></div>
+  <button id="btn-chat" type="button">💬 聊天</button>
+  <div id="chat" class="hidden">
+    <div id="chat-head">全校聊天 <button id="chat-close" type="button">×</button></div>
+    <div id="chat-list"></div>
+    <div id="chat-bar">
+      <input id="chat-input" maxlength="120" placeholder="说点什么…" autocomplete="off">
+      <button id="chat-send" type="button">发送</button>
+    </div>
+  </div>
+  <div id="online-panel" class="hidden">
+    <div class="panel-head">在线同学 <span class="panel-sub">点名字私聊</span>
+      <button id="online-close" type="button">×</button></div>
+    <div id="online-count" class="panel-sub" style="padding:0 14px 8px"></div>
+    <div id="online-list"></div>
+  </div>
+  <div id="pm-panel" class="hidden">
+    <div class="panel-head"><span id="pm-title">私聊</span>
+      <button id="pm-close" type="button">×</button></div>
+    <div id="pm-list"></div>
+    <div id="pm-bar">
+      <input id="pm-input" maxlength="120" placeholder="悄悄说…（只有你们俩能看到）" autocomplete="off">
+      <button id="pm-send" type="button">发送</button>
+    </div>
+  </div>
+  <div id="announce-panel" class="hidden">
+    <div class="panel-head">📢 发布公告 <button id="announce-panel-close" type="button">×</button></div>
+    <div class="announce-form">
+      <input id="announce-code" type="password" placeholder="作者口令" autocomplete="off">
+      <input id="announce-title" maxlength="30" placeholder="公告标题（30字内）" autocomplete="off">
+      <textarea id="announce-body" maxlength="200" rows="3" placeholder="公告正文（200字内）"></textarea>
+      <div class="announce-btns">
+        <button id="announce-publish" type="button">发布</button>
+        <button id="announce-clear" type="button">撤下公告</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phone-panel" class="hidden">
+    <div class="panel-head">☎️ <span id="phone-title">校园电话</span>
+      <button id="phone-close" type="button">×</button></div>
+    <div id="phone-select"></div>
+    <div id="phone-display">拿起听筒，拨个号码吧</div>
+    <div id="phone-talk" class="hidden"></div>
+    <div id="phone-keys"></div>
+    <div class="phone-btns">
+      <button id="phone-call" type="button">📞 拨打</button>
+      <button id="phone-next" type="button" class="hidden">下一句</button>
+      <button id="phone-hangup" type="button">挂断</button>
+    </div>
+  </div>
+  <div id="memoir-panel" class="hidden">
+    <div class="memoir-card">
+      <div class="memoir-head"><span>📖 我的回忆录</span>
+        <button id="memoir-close" type="button">×</button></div>
+      <div id="memoir-quiz" class="hidden"></div>
+      <input id="memoir-file" type="file" accept="image/*" multiple class="hidden">
+      <div id="memoir-viewport" class="hidden">
+        <div id="memoir-track"></div>
+      </div>
+      <div class="memoir-nav hidden" id="memoir-nav">
+        <button id="memoir-prev" type="button">‹ 上一页</button>
+        <span id="memoir-dots"></span>
+        <button id="memoir-next" type="button">下一页 ›</button>
+      </div>
+      <p class="memoir-tip hidden" id="memoir-tip">左右滑动翻页 · 每个人都不一样</p>
+    </div>
+  </div>
+  <div id="photo-modal" class="hidden">
+    <div class="photo-card">
+      <img id="photo-img" alt="校园照片">
+      <div class="photo-btns">
+        <a id="photo-download" download="jiu-zhou-campus.png">⬇️ 保存照片</a>
+        <button id="photo-close" type="button">关闭</button>
+      </div>
+      <p class="photo-tip">保存后可发抖音 / 朋友圈，手机上也可以长按图片保存</p>
+    </div>
+  </div>
+  <div id="photo-flash" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="wake" class="hidden">
+    <div class="wake-card">
+      <div class="wake-title">正在连接校园服务器…</div>
+      <div class="wake-text" id="wake-text">免费服务器休眠后唤醒约需 1 分钟，请稍等。你可以先在校园里逛逛，连上后会自动同步。</div>
+      <button id="wake-retry" type="button">立即重试</button>
+    </div>
+  </div>
+</div>
+
+<div id="entry">
+  <div class="entry-card">
+    <h1>深州市旧州中学</h1>
+    <p class="sub">像素校园 · 深州市旧州中学</p>
+    <label>姓名<input id="f-name" maxlength="12" placeholder="你的名字" autocomplete="off"></label>
+    <label id="f-cohort-row">哪一届<input id="f-cohort" maxlength="6" inputmode="numeric" placeholder="如 2023" autocomplete="off"></label>
+    <label id="f-author-row" class="hidden">作者口令<input id="f-author-code" type="password" maxlength="32" placeholder="输入作者口令" autocomplete="off"></label>
+    <div class="gender-row">
+      <button type="button" id="g-male" class="gender on">男生</button>
+      <button type="button" id="g-female" class="gender">女生</button>
+    </div>
+    <div class="hair-title">选发型</div>
+    <div id="hairs"></div>
+    <button id="btn-enter" type="button">进入校园</button>
+    <p class="tip">摇杆或 WASD / 方向键移动 · 出生在大门</p>
+  </div>
+</div>
+
+<div id="gaokao-panel" class="hidden">
+  <div class="gaokao-card">
+    <button id="gaokao-close" type="button">×</button>
+    <div class="gaokao-disc-white"><div class="gaokao-logo"><span>旧</span></div>
+      <div class="gaokao-school">深州市旧州中学</div>
+      <div class="gaokao-en">SHENZHOU CHANGJIANG MIDDLE SCHOOL</div></div>
+    <div class="gaokao-disc-gray">
+      <div class="gaokao-title">距离高考还有</div>
+      <div class="gaokao-led"><span id="gaokao-days">--</span><span class="gaokao-unit">天</span></div>
+      <div class="gaokao-sub" id="gaokao-date"></div>
+      <div class="gaokao-cheer">高考必胜 💪</div>
+    </div>
+    <div class="gaokao-base">深州市旧州中学</div>
+  </div>
+</div>
+<div id="fruit-panel" class="hidden">
+  <div class="fruit-card">
+    <button id="fruit-close" type="button">×</button>
+    <div class="fruit-title">🍎 水果窗口</div>
+    <p class="fruit-say" id="fruit-say">同学，看看想吃点啥？都是新鲜的！</p>
+    <div class="fruit-grid">
+      <button type="button" data-fruit="🍎" data-name="苹果">🍎<span>苹果</span></button>
+      <button type="button" data-fruit="🍌" data-name="香蕉">🍌<span>香蕉</span></button>
+      <button type="button" data-fruit="🍉" data-name="西瓜">🍉<span>西瓜</span></button>
+      <button type="button" data-fruit="🍊" data-name="橘子">🍊<span>橘子</span></button>
+      <button type="button" data-fruit="🍇" data-name="葡萄">🍇<span>葡萄</span></button>
+      <button type="button" data-fruit="🍐" data-name="梨">🍐<span>梨</span></button>
+    </div>
+  </div>
+</div>
+<div id="wall-panel" class="hidden">
+  <div class="wall-card">
+    <div class="wall-head"><span id="wall-title">大门留言墙</span>
+      <span class="wall-sort">
+        <button id="sort-new" type="button" class="on">最新</button><button id="sort-hot" type="button">热门</button>
+      </span>
+      <button id="wall-close" type="button">×</button></div>
+    <div id="wall-list"></div>
+    <div id="wall-preview" class="hidden">
+      <img id="wall-preview-img" alt="待发送的图片">
+      <button id="wall-preview-cancel" type="button">取消图片</button>
+    </div>
+    <div id="wall-form">
+      <button id="wall-img-btn" type="button">📷 加图片</button>
+      <input id="wall-file" type="file" accept="image/*" class="hidden">
+      <input id="wall-input" maxlength="80" placeholder="写下你的留言（80字内）" autocomplete="off">
+      <button id="wall-send" type="button">贴上墙</button>
+    </div>
+    <p id="wall-hint"></p>
+  </div>
+</div>
+
+<div id="img-lightbox" class="hidden"><img id="img-lightbox-img" alt="留言图片"></div>
+
+<div id="watermark">谢承1 · 抖音 Xcheng1312</div>
+<script src="config.js"></script>
+<script src="map-data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
