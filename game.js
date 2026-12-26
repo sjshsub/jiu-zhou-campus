@@ -515,14 +515,14 @@ function drawShed(g, b) {
   if (b.label) label(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.vertical);
 }
 
-function drawBuilding(g, b) {
-  litBaseY = b.y + b.h;
+function drawBuilding(g, b, part) {
+  litBaseY = part === 'bar' ? b.shapeRects[0].y + b.shapeRects[0].h : b.y + b.h;
   if (b.special === 'main') return drawMain(g, b);
   if (b.special === 'stone') return drawStone(g, b);
   if (b.special === 'flagstage') return drawFlagStage(g, b);
   if (b.special === 'wall') return drawWall(g, b);
   if (b.special === 'shed') return drawShed(g, b);
-  if (b.special === 'teach-clinic') return drawTeachClinic(g, b);
+  if (b.special === 'teach-clinic') return drawTeachClinic(g, b, part);
   const fh = Math.min(b.h * .52, 26 + b.floors * 17);
   const roofH = b.h - fh + 8, fy = b.y + b.h - fh;
   softShadow(g, b.x, b.y, b.w, b.h, .17);
@@ -629,82 +629,96 @@ function drawBuilding(g, b) {
 /* 东南角 L 楼: 整栋两层教学楼(教学楼样式/两排窗/白栏杆走廊/标签教学楼),
    只有拐过去那一小段(东端南拐)第一层是医务室: 红十字招牌只在拐角段、
    医务室门开在拐角段南立面; 教学楼门在长条主体南立面西段朝门前走廊 */
-function drawTeachClinic(g, b) {
-  // 连在一起的一栋: 同屋顶同立面连续绘制。主体两层教学楼; 拐角段是同一栋的
-  // 南拐, 一层医务室(白墙带+红十字招牌带), 不是单独小房子: 无独立屋檐/标签牌,
-  // 拐角段顶部是主体屋顶的延续(同色同瓦垄), 立面腰线与主体对齐
+function drawTeachClinic(g, b, part) {
+  // 连成一栋楼(用户2026-12-26标注): 屋顶是连贯的 L 形多边形——主体屋顶向东
+  // 一直连到拐角段、再顺拐角段南延到医务室立面顶, 中间无路面间隙; 主体南
+  // 立面只到拐角段西墙(x3360)为止, 东段不再是立面而是屋顶延续, 拐角处有
+  // 西墙带把主体立面和医务室立面接起来, 整栋读作一栋 L 楼。
+  // 深度分段排序(修穿模): 主体(屋顶+南立面)按主体底边 y2330 排序, 拐角段
+  // 医务室立面按其底边 y2480 排序; 小人站在内拐角(主体南/拐角段西)时在
+  // 主体之前完整可见, 不再被整栋(底边2480)盖住只露脚。
   const bar = b.shapeRects[0], leg = b.shapeRects[1];
-  const fh = 84, fy = bar.y + bar.h - fh, rowH = (fh - 12) / 2;
-  softShadow(g, bar.x, bar.y, bar.w, bar.h, .17);
-  softShadow(g, leg.x, leg.y, leg.w, leg.h, .17);
-  // 屋顶一体: 主体屋顶 + 拐角段顶面同渐变同瓦垄(瓦垄按全局 x 对齐, 连续不断)
-  const roof = (r, rh) => {
-    gradRect(g, r.x, r.y, r.w, rh, shade(b.roof, .16), shade(b.roof, -.14));
+  const fh = 84, fy = bar.y + bar.h - fh, rowH = (fh - 12) / 2;   // 主体立面 y2246-2330
+  const ly = leg.y + 66;                                            // 医务室立面顶 y2396
+  const fx1 = leg.x;                                                // 主体立面东止 x3360
+  if (part !== 'leg') {
+    softShadow(g, bar.x, bar.y, bar.w, bar.h, .17);
+    softShadow(g, leg.x, leg.y, leg.w, leg.h, .17);
+    // L 形屋顶一体: 主体屋顶 + 拐角段屋顶南延, 同渐变同瓦垄连续
+    const roofPath = () => { g.beginPath();
+      g.moveTo(bar.x, bar.y); g.lineTo(bar.x + bar.w, bar.y);
+      g.lineTo(leg.x + leg.w, ly); g.lineTo(leg.x, ly);
+      g.lineTo(leg.x, fy); g.lineTo(bar.x, fy); g.closePath(); };
+    const rg = g.createLinearGradient(0, bar.y, 0, ly);
+    rg.addColorStop(0, shade(b.roof, .16)); rg.addColorStop(1, shade(b.roof, -.14));
+    roofPath(); g.fillStyle = rg; g.fill();
+    g.save(); roofPath(); g.clip();
     g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 2.4; g.beginPath();
-    for (let x = bar.x + 24; x < bar.x + bar.w - 6; x += 46)
-      if (x > r.x + 4 && x < r.x + r.w - 4) { g.moveTo(x, r.y + 5); g.lineTo(x, r.y + rh - 4); }
-    for (let y = bar.y + 22; y < r.y + rh - 8; y += 30)
-      if (y > r.y + 4) { g.moveTo(r.x + 4, y); g.lineTo(r.x + r.w - 4, y); }
-    g.stroke();
-  };
-  roof(bar, bar.h - fh + 8);
-  g.fillStyle = 'rgba(255,255,255,.20)'; g.fillRect(bar.x, bar.y, bar.w, 4);
-  roof(leg, 66); // 拐角段顶面与主体屋顶同色连续, 无独立出檐
-  // 主体立面(两层)
-  g.fillStyle = shade(b.roof, -.34); g.fillRect(bar.x - 3, fy - 7, bar.w + 6, 9); // 出檐
-  g.fillStyle = 'rgba(0,0,0,.20)'; g.fillRect(bar.x, fy + 2, bar.w, 7);
-  gradRect(g, bar.x, fy, bar.w, fh, shade(b.facade, .05), shade(b.facade, -.09));
-  g.fillStyle = 'rgba(120,90,60,.20)'; g.fillRect(bar.x, fy + 4 + rowH, bar.w, 2.6); // 楼层腰线
-  g.fillStyle = 'rgba(255,255,255,.35)';
-  g.fillRect(bar.x, fy, 7, fh); g.fillRect(bar.x + bar.w - 7, fy, 7, fh);
-  g.fillStyle = 'rgba(90,70,50,.28)'; g.fillRect(bar.x, bar.y + bar.h - 9, bar.w, 9);
-  const cols = Math.max(2, Math.floor(bar.w / 78));
-  const winW = Math.min(46, bar.w / cols - 18), winH = Math.max(12, rowH - 7);
-  for (let row = 0; row < 2; row++)
-    for (let c = 0; c < cols; c++) {
-      const wx = bar.x + (c + .5) * bar.w / cols - winW / 2;
-      const wy = fy + 8 + row * rowH;
-      if (row === 1 && Math.abs(wx + winW / 2 - 3100) < 52) continue; // 教学楼门洞不画窗
-      drawWindow(g, wx, wy, winW, winH, curDark > .3 && (row * 7 + c * 3) % 3 !== 0 ? 'warm' : false, row * 7 + c * 3 + bar.x);
+    for (let x = bar.x + 24; x < bar.x + bar.w - 6; x += 46) { g.moveTo(x, bar.y + 5); g.lineTo(x, ly - 4); }
+    for (let y = bar.y + 22; y < ly - 8; y += 30) { g.moveTo(bar.x + 4, y); g.lineTo(bar.x + bar.w - 4, y); }
+    g.stroke(); g.restore();
+    g.fillStyle = 'rgba(255,255,255,.20)'; g.fillRect(bar.x, bar.y, bar.w, 4);
+    // 拐角段屋顶西缘檐影: 屋顶转弯处不断口
+    g.fillStyle = shade(b.roof, -.34); g.fillRect(leg.x - 3, fy, 7, ly - fy);
+    // 主体立面(两层, 只到拐角段西墙)
+    g.fillStyle = shade(b.roof, -.34); g.fillRect(bar.x - 3, fy - 7, fx1 - bar.x + 6, 9); // 出檐
+    g.fillStyle = 'rgba(0,0,0,.20)'; g.fillRect(bar.x, fy + 2, fx1 - bar.x, 7);
+    gradRect(g, bar.x, fy, fx1 - bar.x, fh, shade(b.facade, .05), shade(b.facade, -.09));
+    g.fillStyle = 'rgba(120,90,60,.20)'; g.fillRect(bar.x, fy + 4 + rowH, fx1 - bar.x, 2.6); // 楼层腰线
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillRect(bar.x, fy, 7, fh); g.fillRect(fx1 - 7, fy, 7, fh);   // 两侧壁柱, 东壁柱即拐角
+    g.fillStyle = 'rgba(90,70,50,.28)'; g.fillRect(bar.x, bar.y + bar.h - 9, fx1 - bar.x, 9);
+    const cols = Math.max(2, Math.floor((fx1 - bar.x) / 78));
+    const winW = Math.min(46, (fx1 - bar.x) / cols - 18), winH = Math.max(12, rowH - 7);
+    for (let row = 0; row < 2; row++)
+      for (let c = 0; c < cols; c++) {
+        const wx = bar.x + (c + .5) * (fx1 - bar.x) / cols - winW / 2;
+        const wy = fy + 8 + row * rowH;
+        if (row === 1 && Math.abs(wx + winW / 2 - 3100) < 52) continue; // 教学楼门洞不画窗
+        drawWindow(g, wx, wy, winW, winH, curDark > .3 && (row * 7 + c * 3) % 3 !== 0 ? 'warm' : false, row * 7 + c * 3 + bar.x);
+      }
+    // 白栏杆走廊两层; 底层绕开教学楼门洞, 不穿门; 东止拐角西墙
+    g.strokeStyle = 'rgba(255,255,255,.95)';
+    for (let row = 0; row < 2; row++) {
+      const ry = fy + 8 + row * rowH + winH + 3;
+      const gaps = row === 1 ? [[3100 - 36, 3100 + 36]] : [];
+      const segs = []; let cur = bar.x + 6;
+      gaps.forEach(([gx0, gx1]) => { if (gx0 > cur) segs.push([cur, gx0]); cur = Math.max(cur, gx1); });
+      if (cur < fx1 - 6) segs.push([cur, fx1 - 6]);
+      g.lineWidth = 2.6; g.beginPath();
+      segs.forEach(([x0, x1]) => { g.moveTo(x0, ry); g.lineTo(x1, ry); g.moveTo(x0, ry + 7); g.lineTo(x1, ry + 7); });
+      g.stroke();
+      g.lineWidth = 1.6; g.beginPath();
+      for (let x = bar.x + 12; x < fx1 - 8; x += 16) {
+        if (gaps.some(([gx0, gx1]) => x > gx0 && x < gx1)) continue;
+        g.moveTo(x, ry - 2); g.lineTo(x, ry + 8);
+      }
+      g.stroke();
     }
-  // 白栏杆走廊两层; 底层绕开教学楼门洞, 不穿门
-  g.strokeStyle = 'rgba(255,255,255,.95)';
-  for (let row = 0; row < 2; row++) {
-    const ry = fy + 8 + row * rowH + winH + 3;
-    const gaps = row === 1 ? [[3100 - 36, 3100 + 36]] : [];
-    const segs = []; let cur = bar.x + 6;
-    gaps.forEach(([gx0, gx1]) => { if (gx0 > cur) segs.push([cur, gx0]); cur = Math.max(cur, gx1); });
-    if (cur < bar.x + bar.w - 6) segs.push([cur, bar.x + bar.w - 6]);
-    g.lineWidth = 2.6; g.beginPath();
-    segs.forEach(([x0, x1]) => { g.moveTo(x0, ry); g.lineTo(x1, ry); g.moveTo(x0, ry + 7); g.lineTo(x1, ry + 7); });
-    g.stroke();
-    g.lineWidth = 1.6; g.beginPath();
-    for (let x = bar.x + 12; x < bar.x + bar.w - 8; x += 16) {
-      if (gaps.some(([gx0, gx1]) => x > gx0 && x < gx1)) continue;
-      g.moveTo(x, ry - 2); g.lineTo(x, ry + 8);
-    }
-    g.stroke();
+    label(g, '教学楼', bar.x + 190, bar.y + 40);
+    // 教学楼南门(主体南立面西段 x3100)
+    const dx = 3100, dy = bar.y + bar.h;
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(dx - 34, dy - 3, 68, 6);
+    g.fillStyle = '#d8d2c2'; g.fillRect(dx - 30, dy - 8, 60, 8);
+    g.fillStyle = '#c4bca6'; g.fillRect(dx - 24, dy - 14, 48, 7);
+    gradRect(g, dx - 19, dy - 48, 38, 36, '#7a5230', '#54371f');
+    g.strokeStyle = '#e8e0c8'; g.lineWidth = 3; g.strokeRect(dx - 19, dy - 48, 38, 36);
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(dx, dy - 48); g.lineTo(dx, dy - 12); g.stroke();
+    g.fillStyle = 'rgba(170,215,230,.8)';
+    g.fillRect(dx - 14, dy - 44, 11, 13); g.fillRect(dx + 3, dy - 44, 11, 13);
+    g.fillStyle = '#e8b93c';
+    g.beginPath(); g.arc(dx - 4, dy - 26, 2.8, 0, 7); g.arc(dx + 4, dy - 26, 2.8, 0, 7); g.fill();
+    gradRect(g, dx - 30, dy - 58, 60, 9, shade(b.roof, .1), shade(b.roof, -.2)); // 雨棚
+    return;
   }
-  label(g, '教学楼', bar.x + 190, bar.y + 40);
-  // 教学楼南门(主体南立面西段 x3100)
-  const dx = 3100, dy = bar.y + bar.h;
-  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(dx - 34, dy - 3, 68, 6);
-  g.fillStyle = '#d8d2c2'; g.fillRect(dx - 30, dy - 8, 60, 8);
-  g.fillStyle = '#c4bca6'; g.fillRect(dx - 24, dy - 14, 48, 7);
-  gradRect(g, dx - 19, dy - 48, 38, 36, '#7a5230', '#54371f');
-  g.strokeStyle = '#e8e0c8'; g.lineWidth = 3; g.strokeRect(dx - 19, dy - 48, 38, 36);
-  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(dx, dy - 48); g.lineTo(dx, dy - 12); g.stroke();
-  g.fillStyle = 'rgba(170,215,230,.8)';
-  g.fillRect(dx - 14, dy - 44, 11, 13); g.fillRect(dx + 3, dy - 44, 11, 13);
-  g.fillStyle = '#e8b93c';
-  g.beginPath(); g.arc(dx - 4, dy - 26, 2.8, 0, 7); g.arc(dx + 4, dy - 26, 2.8, 0, 7); g.fill();
-  gradRect(g, dx - 30, dy - 58, 60, 9, shade(b.roof, .1), shade(b.roof, -.2)); // 雨棚
-  // 拐角段一层医务室立面: 与主体同宽连续, 白墙带+招牌带(红十字+医务室字
-  // 在同一招牌带内, 不压窗不压门), 门两侧小窗, 红雨棚在招牌带下方
-  const ly = leg.y + 66, lh = leg.h - 66;              // 立面 y2396-2480
+  // 拐角段: 西墙带(主体立面底角 -> 医务室立面, 同楼墙体连续) + 一层医务室立面
+  gradRect(g, leg.x, bar.y + bar.h, 10, ly - (bar.y + bar.h), shade(b.facade, -.02), shade(b.facade, -.16));
+  g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(leg.x, bar.y + bar.h, 3, ly - (bar.y + bar.h));
+  const lh = leg.h - 66;              // 立面 y2396-2480
   gradRect(g, leg.x, ly, leg.w, lh, '#f4f6f2', '#dde5df');
-  g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(leg.x, ly, leg.w, 5);       // 顶面下影(与主体檐下影同)
+  g.fillStyle = shade(b.roof, -.34); g.fillRect(leg.x - 3, ly - 7, leg.w + 6, 9); // 出檐与主体同
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(leg.x, ly + 2, leg.w, 5);
   g.fillStyle = 'rgba(90,70,50,.25)'; g.fillRect(leg.x, leg.y + leg.h - 8, leg.w, 8); // 勒脚
   g.fillStyle = '#ffffff'; g.fillRect(leg.x + 6, ly + 8, leg.w - 12, 24); // 招牌带
   g.strokeStyle = 'rgba(192,39,27,.55)'; g.lineWidth = 2;
@@ -4339,7 +4353,11 @@ function frame(now) {
     const visibleTrees = trees.filter(t =>
       t.x > cam.x - 70 && t.x < cam.x + viewW + 70 &&
       t.y > cam.y - 20 && t.y < cam.y + viewH + 115);
-    const sorted = M.BUILDINGS.map(b => ({ y: b.y + b.h, building: b }))
+    const sorted = M.BUILDINGS.flatMap(b => b.special === 'teach-clinic'
+        // L楼分段深度: 主体按主体底边、拐角段按其底边, 内拐角站人不被整栋盖住
+        ? [{ y: b.shapeRects[0].y + b.shapeRects[0].h, building: b, part: 'bar' },
+           { y: b.shapeRects[1].y + b.shapeRects[1].h, building: b, part: 'leg' }]
+        : [{ y: b.y + b.h, building: b }])
       .concat([{ y: 1520, gate: true }])
       .concat(players.map(p => ({ y: p.y, p })))
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
@@ -4350,9 +4368,9 @@ function frame(now) {
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
       if (it.building) {
-        drawBuilding(ctx, it.building);
+        drawBuilding(ctx, it.building, it.part);
         if (it.building.id === 'canteen') drawDongzhiCanteenBanner(ctx, now);
-        drawEntranceDoors(ctx, it.building.id); // 门画在自家立面上，随楼排序
+        if (it.part !== 'leg') drawEntranceDoors(ctx, it.building.id); // 门随楼排序(L楼只画一次)
       }
       else if (it.gate) drawGate(ctx);
       else if (it.authorNpc) drawAuthorNpc(ctx, now);
