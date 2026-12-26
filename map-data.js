@@ -156,6 +156,28 @@
     segments:[{ x:156, y:250, w:90, h:1890, vert:true },      // 南北主段 y250-2140(南接教学楼南侧横路)
               { x:156, y:250, w:322, h:90, vert:false }] };   // 北端东折段 x156-478, 接操场小门过道
 
+  /* 实验楼西侧栅栏+常开栅栏门（用户 2026-12-26 卫星图红/黑线+绿段）:
+     南北向一排铁栅栏贴实验楼西墙一线 (x1486-1494, 实验楼西缘1500),
+     北端接实验楼西头 (y1188), 往南到横路北缘 (y1580);
+     花园东缘1455与栅栏之间留约31px通道, 花园十字小路东口不堵
+     (出园口进通道, 北绕栅栏头/南走栅栏门)。
+     南段 y1460-1580 为栅栏门: 门洞无碰撞常开, 门扇敞开贴在栅栏西侧
+     (leaf, 不另设碰撞), 穿门东到实验楼前停车区/南到横路。 */
+  var LAB_FENCE = { id:'lab-fence', label:'栅栏', x:1486, w:8, y:1188, h:392,
+    segments:[{ x:1486, y:1188, w:8, h:272 }],                 // 栅栏本体 y1188-1460(碰撞)
+    gate:{ x:1486, y:1460, w:8, h:120, label:'栅栏门' },        // 门洞 y1460-1580(无碰撞)
+    leaf:{ x:1474, y:1340, w:12, h:120 } };                     // 常开门扇贴栅栏西侧
+  /* 实验楼南边电话亭 x4（用户 2026-12-26 红点4个: 西2东2两两一组）:
+     亭子不是小房子——无室内/入口, 只有顶棚+玻璃隔板+电话机, 小碰撞。
+     落在实验楼南侧停车区北排空位边沿 (避开停着的车/实验楼门前路x1835-1925),
+     不堵横路/入口, 能走近看。 */
+  var PHONE_BOOTHS = [
+    { id:'booth-1', label:'电话亭', x:1536, y:1462, w:48, h:40 },
+    { id:'booth-2', label:'电话亭', x:1716, y:1462, w:48, h:40 },
+    { id:'booth-3', label:'电话亭', x:2006, y:1462, w:48, h:40 },
+    { id:'booth-4', label:'电话亭', x:2186, y:1462, w:48, h:40 }
+  ];
+
   /* ---------- 道路网（用户 2026-12-26: 路正对小卖部 + 把路都让开、优化细节） ----------
      数据驱动: 前端按此绘制、minimap 同步、测试校验连通/不压建筑。
      kind: road=铺装路(路缘+中线), path=门前小路, apron=门前空地/广场(素面铺装)。
@@ -319,6 +341,8 @@
    .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
    .concat(GREENBELT.segments)
    .concat(FENCE.segments)
+   .concat(LAB_FENCE.segments) // 实验楼西栅栏碰撞(南段栅栏门门洞无碰撞常开)
+   .concat(PHONE_BOOTHS.map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; })) // 电话亭小碰撞
    .concat(PHONE_WALLS.map(function (w) { return { x:w.x, y:w.y, w:w.w, h:w.h }; }))
    .concat([{ x:AUTHOR_NPC.x - 15, y:AUTHOR_NPC.y - 12, w:30, h:24 }]); // 作者NPC小碰撞
 
@@ -606,7 +630,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, ROADS:ROADS, PARKING_LOTS:PARKING_LOTS, NOTICE_BOARDS:NOTICE_BOARDS, LAMPS:LAMPS, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, LAB_FENCE:LAB_FENCE, PHONE_BOOTHS:PHONE_BOOTHS, ROADS:ROADS, PARKING_LOTS:PARKING_LOTS, NOTICE_BOARDS:NOTICE_BOARDS, LAMPS:LAMPS, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,

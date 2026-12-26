@@ -6,10 +6,9 @@
 const WALL = { cx: 2280, cy: 2220, radius: 210 };
 const SPAWN = { x: 2450, y: 2310 }; // 东南门(南门)内出生（与 map-data.js 同步）
 const WORLD = { w: 3600, h: 3200, minY: -600 }; // 大操场北挪600, 世界北扩 (与 map-data.js 同步)
-/* 铁栅栏（与 public/map-data.js FENCE 同步快照）：两道平行东西向栅栏 +
-   东端封口的长条封闭带，西端接西墙，无开口（北道y=1696在厕所南边、
-   厕所在栅栏带外，南道y=1886，间距190） */
-const FENCE_SEGMENTS = [];
+/* 铁栅栏（与 map-data.js LAB_FENCE 同步快照）：实验楼西侧南北向一排
+   x1486-1494, y1188-1460 本体挡人; 南段 y1460-1580 栅栏门常开无碰撞 */
+const FENCE_SEGMENTS = [{ x:1486, y:1188, w:8, h:272 }];
 const fenceHits = (x, y, r) => FENCE_SEGMENTS.some(c => {
   const nx = Math.max(c.x, Math.min(x, c.x + c.w));
   const ny = Math.max(c.y, Math.min(y, c.y + c.h));

@@ -1253,6 +1253,74 @@ function drawWaterPipe(g, p) {
   g.fillStyle = 'rgba(235,250,255,.95)';
   [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
 }
+/* 实验楼西侧铁栅栏+常开栅栏门: 竖杆尖头+两道横杆+立柱;
+   南段门洞敞开, 门扇贴在栅栏西侧(leaf), 门柱在门洞南北两端 */
+function drawLabFence(g) {
+  const lf = M.LAB_FENCE, cx = lf.x + lf.w / 2;
+  lf.segments.forEach(seg => {
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(seg.x + 6, seg.y, 7, seg.h); // 地面影
+    g.fillStyle = '#2b3138'; // 竖杆(带尖头), 沿南北一排
+    for (let y = seg.y + 10; y < seg.y + seg.h - 4; y += 22) {
+      g.fillRect(cx - 2, y - 34, 4, 42);
+      g.beginPath(); g.moveTo(cx - 3, y - 34); g.lineTo(cx, y - 42);
+      g.lineTo(cx + 3, y - 34); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#39424c'; // 两道横杆(沿栅栏走向)
+    g.fillRect(cx - 3, seg.y - 30, 6, seg.h + 30);
+    g.fillRect(cx - 3, seg.y - 8, 6, seg.h + 8);
+    g.fillStyle = '#4a545f'; g.fillRect(cx - 3, seg.y - 30, 2, seg.h + 30); // 横杆高光
+  });
+  // 常开门扇: 敞开贴在栅栏西侧, 框+竖杆, 与栅栏本体同高
+  const lfLeaf = lf.leaf;
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(lfLeaf.x + 4, lfLeaf.y + 6, lfLeaf.w, lfLeaf.h);
+  g.fillStyle = '#333c45';
+  g.fillRect(lfLeaf.x, lfLeaf.y - 34, 4, lfLeaf.h + 34);            // 门扇西边框
+  g.fillRect(lfLeaf.x, lfLeaf.y - 34, lfLeaf.w, 5);                  // 上横框
+  g.fillRect(lfLeaf.x, lfLeaf.y + lfLeaf.h - 8, lfLeaf.w, 5);        // 下横框
+  g.fillStyle = '#2b3138';
+  for (let y = lfLeaf.y + 12; y < lfLeaf.y + lfLeaf.h - 6; y += 20) { // 门扇竖杆
+    g.fillRect(lfLeaf.x + 5, y - 30, 3.4, 38);
+    g.beginPath(); g.moveTo(lfLeaf.x + 4, y - 30); g.lineTo(lfLeaf.x + 6.7, y - 37);
+    g.lineTo(lfLeaf.x + 9.4, y - 30); g.closePath(); g.fill();
+  }
+  // 立柱/门柱: 栅栏北头、门洞南北两端(粗柱+柱帽+基座)
+  [lf.y, lf.gate.y, lf.gate.y + lf.gate.h].forEach(py => {
+    g.fillStyle = '#22282f'; g.fillRect(cx - 5, py - 46, 10, 54);
+    g.fillRect(cx - 8, py - 52, 16, 7);
+    g.fillStyle = '#8a8f94'; g.fillRect(cx - 9, py + 4, 18, 7);
+  });
+}
+/* 电话亭(不是小房子): 顶棚+玻璃隔板+电话机, 无室内入口 */
+function drawPhoneBooth(g, b) {
+  const cx = b.x + b.w / 2, by = b.y + b.h;               // 基底参与深度排序
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  g.beginPath(); g.ellipse(cx + 4, by + 4, 30, 8, 0, 0, 7); g.fill();
+  g.fillStyle = '#9aa0a4'; g.fillRect(b.x - 3, by - 6, b.w + 6, 8);       // 水泥基座
+  g.fillStyle = 'rgba(160,205,225,.55)';                                   // 玻璃隔板
+  g.fillRect(b.x + 4, by - 72, b.w - 8, 66);
+  g.fillStyle = 'rgba(255,255,255,.35)';                                   // 玻璃反光斜纹
+  g.beginPath(); g.moveTo(b.x + 10, by - 8); g.lineTo(b.x + 24, by - 70);
+  g.lineTo(b.x + 31, by - 70); g.lineTo(b.x + 17, by - 8); g.closePath(); g.fill();
+  g.fillStyle = '#2e6f6a';                                                 // 亭框立柱
+  g.fillRect(b.x + 2, by - 74, 5, 70); g.fillRect(b.x + b.w - 7, by - 74, 5, 70);
+  g.fillRect(cx - 2, by - 74, 4, 70);
+  g.fillStyle = '#245a56'; g.fillRect(b.x + 2, by - 40, b.w - 4, 4);       // 中横档
+  // 电话机: 机身+听筒+按键格+小台
+  g.fillStyle = '#39424c'; g.fillRect(cx - 11, by - 62, 22, 34);
+  g.fillStyle = '#22282f'; g.fillRect(cx - 16, by - 60, 6, 26);            // 听筒
+  g.fillStyle = '#c8ccd2'; g.fillRect(cx - 6, by - 58, 12, 8);             // 显示屏
+  g.fillStyle = '#8a929a';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++)
+    g.fillRect(cx - 6 + c * 5, by - 46 + r * 5, 3.4, 3.4);                 // 按键
+  g.fillStyle = '#6d7a82'; g.fillRect(cx - 15, by - 26, 30, 4);            // 小台
+  // 顶棚+招牌
+  g.fillStyle = '#1f8a80'; g.fillRect(b.x - 5, by - 92, b.w + 10, 12);     // 顶棚
+  g.fillStyle = '#27a89a'; g.fillRect(b.x - 5, by - 92, b.w + 10, 4);
+  g.fillStyle = '#f7f2df'; g.fillRect(cx - 20, by - 80, 40, 13);           // 招牌底
+  g.fillStyle = '#b03a2a'; g.font = 'bold 11px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('电 话', cx, by - 73);
+}
 function drawGround(g, cam) {
   const x0 = Math.max(0, cam.x - 60), y0 = Math.max(M.WORLD.minY, cam.y - 60);
   const x1 = Math.min(M.WORLD.w, cam.x + VW / cam.zoom + 60);
@@ -2573,6 +2641,12 @@ function drawMinimap() {
   mm.fillStyle = '#4fa8c4';                                // 打水水管排(贴西墙细长条, 非房子)
   M.WATER_PIPES.segments.forEach(seg =>
     mm.fillRect(M.WATER_PIPES.x * sx, seg.y * sy, Math.max(2, M.WATER_PIPES.w * sx), seg.h * sy));
+  mm.strokeStyle = '#22282f'; mm.lineWidth = 1.6;          // 实验楼西栅栏细线(南段门缺口不画)
+  M.LAB_FENCE.segments.forEach(seg => { mm.beginPath();
+    mm.moveTo((seg.x + seg.w / 2) * sx, seg.y * sy);
+    mm.lineTo((seg.x + seg.w / 2) * sx, (seg.y + seg.h) * sy); mm.stroke(); });
+  mm.fillStyle = '#1f8a80';                                // 电话亭 x4
+  M.PHONE_BOOTHS.forEach(b => mm.fillRect(b.x * sx, b.y * sy, Math.max(2, b.w * sx), Math.max(2, b.h * sy)));
   mm.fillStyle = '#4e9440';                                // 大花园
   mm.fillRect(M.GARDEN.x * sx, M.GARDEN.y * sy, Math.max(2, M.GARDEN.w * sx), Math.max(2, M.GARDEN.h * sy));
   mm.fillStyle = 'rgba(255,255,255,.85)';                  // 北标记
@@ -4180,6 +4254,8 @@ function frame(now) {
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
       .concat([{ y: M.AUTHOR_NPC.y, authorNpc: true }])
       .concat(M.WATER_PIPES.pipes.map(p => ({ y: p.y + 20, waterPipe: p })))
+      .concat([{ y: M.LAB_FENCE.gate.y + M.LAB_FENCE.gate.h, labFence: true }])
+      .concat(M.PHONE_BOOTHS.map(b => ({ y: b.y + b.h, phoneBooth: b })))
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
       if (it.building) {
@@ -4190,6 +4266,8 @@ function frame(now) {
       else if (it.gate) drawGate(ctx);
       else if (it.authorNpc) drawAuthorNpc(ctx, now);
       else if (it.waterPipe) drawWaterPipe(ctx, it.waterPipe);
+      else if (it.labFence) drawLabFence(ctx);
+      else if (it.phoneBooth) drawPhoneBooth(ctx, it.phoneBooth);
       else if (it.tree) drawTree(ctx, it.tree);
       else drawPlayer(ctx, it.p, it.p === me);
     });
