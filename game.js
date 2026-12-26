@@ -188,7 +188,7 @@ function inputVec() {
 const trees = [];
 (function () { // 确定性伪随机树木，避开建筑/跑道/主路
   let seed = 42; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let i = 0; i < 700 && trees.length < 150; i++) { // 地图变大，树也多些
+  for (let i = 0; i < 700 && trees.length < 0; i++) { // 地图变大，树也多些
     const x = 130 + rnd() * (M.WORLD.w - 260), y = 130 + rnd() * (M.WORLD.h - 260);
     const inTrack = ((x - M.TRACK.cx) / (M.TRACK.rx + 40)) ** 2 + ((y - M.TRACK.cy) / (M.TRACK.ry + 40)) ** 2 < 1;
     const onRoad = Math.abs(y-745)<80 || Math.abs(y-1645)<80 || Math.abs(x-2330)<90 || x>3450;
@@ -469,12 +469,58 @@ function drawAC(g, x, y) { // 外墙空调外机：机身+风扇圆+格栅+支�
   for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 16, y + 4 + i * 4); g.lineTo(x + 22, y + 4 + i * 4); g.stroke(); }
 }
 
+function drawShed(g, b) {
+  // 车棚: 敞开塑料顶棚(半透明蓝板+板缝+高光) + 支撑柱, 不是房子: 无墙无窗无门, 棚下停一排车
+  softShadow(g, b.x, b.y, b.w, b.h, .15);
+  g.fillStyle = '#c9c4b4'; g.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); // 水泥地
+  g.strokeStyle = 'rgba(130,122,100,.5)'; g.lineWidth = 2; g.beginPath();
+  for (let x = b.x + 60; x < b.x + b.w; x += 60) { g.moveTo(x, b.y); g.lineTo(x, b.y + b.h); }
+  g.stroke();
+  // 棚下停的自行车/电动车(简笔: 两轮+车身), 沿长边排
+  const horiz = b.w >= b.h, count = Math.max(2, Math.floor((horiz ? b.w : b.h) / 58));
+  for (let i = 0; i < count; i++) {
+    const t = (i + .5) / count;
+    const bx = horiz ? b.x + t * b.w : b.x + b.w / 2, by = horiz ? b.y + b.h / 2 : b.y + t * b.h;
+    g.save(); g.translate(bx, by); if (!horiz) g.rotate(Math.PI / 2);
+    g.strokeStyle = 'rgba(40,45,55,.85)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(-15, 6, 8, 0, 7); g.stroke();
+    g.beginPath(); g.arc(15, 6, 8, 0, 7); g.stroke();
+    g.strokeStyle = ['#c0452f','#2e6ea8','#3f9e63','#e8a13c'][i % 4]; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-15, 6); g.lineTo(-2, -8); g.lineTo(13, -6); g.lineTo(15, 6); g.stroke();
+    g.fillStyle = '#333'; g.fillRect(-8, -13, 12, 5); // 车座
+    g.restore();
+  }
+  // 塑料顶: 半透明, 能看见棚下的人和车
+  const gr = g.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+  gr.addColorStop(0, 'rgba(120,185,235,.78)'); gr.addColorStop(.5, 'rgba(70,140,205,.72)'); gr.addColorStop(1, 'rgba(45,105,175,.78)');
+  g.fillStyle = gr; g.fillRect(b.x - 8, b.y - 10, b.w + 16, b.h + 14);
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); // 塑料板分缝
+  if (horiz) for (let x = b.x + 46; x < b.x + b.w; x += 46) { g.moveTo(x, b.y - 10); g.lineTo(x, b.y + b.h + 4); }
+  else for (let y = b.y + 46; y < b.y + b.h; y += 46) { g.moveTo(b.x - 8, y); g.lineTo(b.x + b.w + 8, y); }
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(b.x - 8, b.y - 10, b.w + 16, 7); // 顶沿高光
+  g.fillStyle = 'rgba(20,60,110,.55)'; g.fillRect(b.x - 8, b.y + b.h - 2, b.w + 16, 6); // 前沿滴水边
+  // 支撑柱(前后两排, 与碰撞柱同位)
+  const n = Math.max(2, Math.round(b.w / 150));
+  for (let i = 0; i <= n; i++) {
+    const px = b.x + 8 + (b.w - 16) * i / n;
+    [b.y + 11, b.y + b.h - 11].forEach(py => {
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px, py + 5, 10, 4, 0, 0, 7); g.fill();
+      g.fillStyle = '#7d8894'; g.fillRect(px - 4, py - 26, 8, 32);
+      g.fillStyle = '#aeb8c2'; g.fillRect(px - 4, py - 26, 3, 32);
+      g.fillStyle = '#5d6874'; g.fillRect(px - 7, py + 3, 14, 5);
+    });
+  }
+  if (b.label) label(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.vertical);
+}
+
 function drawBuilding(g, b) {
   litBaseY = b.y + b.h;
   if (b.special === 'main') return drawMain(g, b);
   if (b.special === 'stone') return drawStone(g, b);
   if (b.special === 'flagstage') return drawFlagStage(g, b);
   if (b.special === 'wall') return drawWall(g, b);
+  if (b.special === 'shed') return drawShed(g, b);
   const fh = Math.min(b.h * .52, 26 + b.floors * 17);
   const roofH = b.h - fh + 8, fy = b.y + b.h - fh;
   softShadow(g, b.x, b.y, b.w, b.h, .17);
@@ -532,9 +578,6 @@ function drawBuilding(g, b) {
       g.lineWidth=1.6; g.beginPath();
       for(let x=b.x+12;x<b.x+b.w-8;x+=16){g.moveTo(x,ry-2);g.lineTo(x,ry+8);} g.stroke(); g.lineWidth=2.6; }
   }
-  if (b.slogan) { g.font='bold 30px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-    g.fillStyle='rgba(255,255,255,.65)'; g.fillText(b.slogan,b.x+b.w/2,b.y+27);
-    g.fillStyle='#c0271b'; g.fillText(b.slogan,b.x+b.w/2,b.y+25); }
   if (curSunsetPassed && (isTeacherDorm || isStudentDorm || isLinked)) {
     // 按列合并成一摊摊暖光，落在楼南侧地面；底层亮时最明显。
     spillByCol.forEach((strength, c) => {
@@ -1103,7 +1146,7 @@ function nearGaokaoSign() {
    不挡出生点（1595,4118）/作者 NPC（1496,4038，人物后画）。 */
 function drawGate(g) {
   // 东门仿视频：黄色瓷砖墙+斜切三角顶+椭圆窗+红字校名+红旗，伸缩门居中
-  const gx=3520, gy=1400;
+  const gx=3520, gy=700;
   g.fillStyle='rgba(20,30,20,.18)'; g.beginPath(); g.ellipse(gx,gy,66,210,0,0,7); g.fill();
   const wallSeg=(y0,y1,flip)=>{ // 黄瓷砖墙段，顶端斜切成三角
     g.beginPath(); g.moveTo(gx-34,y0); g.lineTo(gx+34, flip?y0+44:y0); g.lineTo(gx+34,y1); g.lineTo(gx-34,y1); g.closePath();
@@ -1132,7 +1175,7 @@ function drawGate(g) {
   g.quadraticCurveTo(gx+38,gy-386+wv,gx+66,gy-392+wv*1.5);
   g.quadraticCurveTo(gx+38,gy-372+wv,gx+3,gy-364); g.closePath(); g.fill();
   g.fillStyle='#ffd23f'; g.beginPath(); g.arc(gx+16,gy-382+wv*.3,4.4,0,7); g.fill();
-  label(g,'东门 · 育才街',3380,1760);
+  label(g,'东门 · 育才街',3340,980); label(g,'花园',1400,1250); label(g,'小操场',2400,405);
 }
 
 function drawGround(g, cam) {
@@ -1144,15 +1187,6 @@ function drawGround(g, cam) {
   for (let tx = Math.floor(x0 / T); tx * T < x1; tx++)
     for (let ty = Math.floor(y0 / T); ty * T < y1; ty++) {
       if ((tx + ty) % 2 === 0) { g.fillStyle = 'rgba(255,255,220,.055)'; g.fillRect(tx * T, ty * T, T, T); }
-      // 草叶斑点 + 小花（确定性，按格子散布，只画视口内）
-      const h1 = (tx * 73856093 ^ ty * 19349663) >>> 0;
-      g.fillStyle = 'rgba(38,92,40,.35)';
-      for (let k = 0; k < 4; k++)
-        g.fillRect(tx * T + (h1 >> (k * 5)) % 84 + 4, ty * T + (h1 >> (k * 5 + 3)) % 84 + 4, 5, 2.4);
-      if (h1 % 7 === 0) {
-        g.fillStyle = ['#f7d774', '#f2a7bb', '#ffffff'][h1 % 3];
-        g.beginPath(); g.arc(tx * T + h1 % 76 + 8, ty * T + (h1 >> 7) % 76 + 8, 2.8, 0, 7); g.fill();
-      }
     }
   // 道路与广场
   const P = v => Math.round(v * M.SCALE); // 放大前设计坐标 -> 实际坐标
@@ -1167,18 +1201,78 @@ function drawGround(g, cam) {
     if (vert) for (let y = Math.max(ry + 16, Math.floor(y0 / 92) * 92); y < Math.min(ry + rh - 30, y1); y += 92) g.fillRect(rx + rw / 2 - 3, y, 6, 42);
     else for (let x = Math.max(rx + 16, Math.floor(x0 / 92) * 92); x < Math.min(rx + rw - 30, x1); x += 92) g.fillRect(x, ry + rh / 2 - 3, 42, 6);
   };
-  road(300, 700, 3200, 90, false);
-  road(300, 1600, 3200, 90, false);
-  road(2280, 200, 100, 2200, true);
-  road(1350, 200, 90, 2200, true);
+  road(200, 960, 3300, 80, false);
+  road(200, 1580, 3300, 80, false);
+  road(1550, 200, 90, 2200, true);
+  // 一进大门水泥大道(照片): 灰水泥板+伸缩缝+ faint 黄中线, 正对东南门向北
+  (()=>{ const rx=2380,ry=680,rw=140,rh=1740;
+    g.fillStyle='#9a9a94'; g.fillRect(rx-6,ry,rw+12,rh);
+    gradRect(g,rx,ry,rw,rh,'#c9c9c2','#b8b8b0');
+    g.strokeStyle='rgba(90,90,86,.55)'; g.lineWidth=2.4; g.beginPath();
+    for(let y=ry;y<=ry+rh;y+=86){g.moveTo(rx,y);g.lineTo(rx+rw,y);}
+    g.moveTo(rx+rw/3,ry);g.lineTo(rx+rw/3,ry+rh);g.moveTo(rx+rw*2/3,ry);g.lineTo(rx+rw*2/3,ry+rh);g.stroke();
+    g.fillStyle='rgba(214,178,74,.55)'; g.fillRect(rx+rw/2-2,ry,4,rh);
+    g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(rx+5,ry,7,rh); g.fillRect(rx+rw-12,ry,7,rh);
+  })();
+  // 停车区: 实验楼后面(宿舍与实验楼中间) + 实验楼前面, 沥青地面+白色停车位
+  // (大道 x2380-2520 穿过, 两侧分段画; 实验楼正门前留出入口通道)
+  (()=>{ const lot=(x,y,w,h,rows)=>{
+      g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x+5,y+7,w,h);
+      gradRect(g,x,y,w,h,'#5b6066','#4c5157');
+      g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=2; g.strokeRect(x+3,y+3,w-6,h-6);
+      g.fillStyle='rgba(255,255,255,.07)';
+      for(let i=0;i<w*h/9000;i++) g.fillRect(x+((i*137)%Math.max(1,w-8)),y+((i*89)%Math.max(1,h-6)),5,2);
+      const sw=64; // 车位宽
+      g.strokeStyle='rgba(255,255,255,.92)'; g.lineWidth=3; g.beginPath();
+      rows.forEach(r=>{ // r: [stallY, stallH]
+        for(let sx=x+10;sx+sw<=x+w-6;sx+=sw){ g.moveTo(sx,r[0]); g.lineTo(sx,r[0]+r[1]); }
+        g.moveTo(x+10,r[0]); g.lineTo(x+10+Math.floor((w-16)/sw)*sw,r[0]);
+      });
+      g.stroke();
+      // 少数停着的车(俯视简化: 车身+车窗+车轮), 确定性散布
+      const carCols=['#c8ccd2','#7a8aa0','#8a4a3a','#3a4a5a','#d8d2c4'];
+      rows.forEach((r,ri)=>{
+        for(let sx=x+10,ci=0;sx+sw<=x+w-6;sx+=sw,ci++){
+          if((ci*7+ri*3+Math.round(x/10))%4!==0) continue;
+          const cxp=sx+9,cyp=r[0]+(r[1]>0?12:r[1]+12),cw=sw-18,ch=Math.abs(r[1])-24;
+          g.fillStyle='rgba(0,0,0,.30)'; roundRect(g,cxp+3,cyp+5,cw,ch,10); g.fill();
+          g.fillStyle=carCols[(ci+ri)%carCols.length]; roundRect(g,cxp,cyp,cw,ch,10); g.fill();
+          g.fillStyle='rgba(30,45,60,.85)'; roundRect(g,cxp+6,cyp+ch*.30,cw-12,ch*.34,6); g.fill();
+          g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(cxp+8,cyp+ch*.34,cw-16,5);
+          g.fillStyle='#22262a';
+          [[cxp-3,cyp+10],[cxp+cw-4,cyp+10],[cxp-3,cyp+ch-24],[cxp+cw-4,cyp+ch-24]]
+            .forEach(p=>g.fillRect(p[0],p[1],7,14));
+        }
+      });
+    };
+    // 宿舍(dorm-b 南缘 y920)与实验楼(北缘 y1188)中间: 上下两排车位+中间通道
+    lot(1780,945,585,220,[[955,92],[1155,-92]]);
+    lot(2535,945,200,220,[[955,92],[1155,-92]]);
+    // 实验楼前面(南缘 y1413 以南): 一排车位, 正门(x2150)前留通道
+    lot(1780,1435,285,130,[[1445,108]]);
+    lot(2240,1435,125,130,[[1445,108]]);
+    lot(2535,1435,120,130,[[1445,108]]);
+    label(g,'停车区',2070,1082);
+    label(g,'停车区',1920,1500);
+  })();
+  // 大道左边(西侧)一排宣传栏: 棕红框+白纸面+红标题条, 沿大道西侧教学楼北侧空地
+  for(let i=0;i<3;i++){ const bx=2268,by=1625+i*52;
+    g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(bx+4,by+38,104,8);
+    g.fillStyle='#6e3328'; g.fillRect(bx,by,104,44);
+    gradRect(g,bx+5,by+5,94,34,'#f7f2df','#e6dcc0');
+    g.fillStyle='#b03a2a'; g.fillRect(bx+5,by+5,94,8);
+    g.fillStyle='rgba(90,100,110,.6)';
+    for(let ln=0;ln<3;ln++) g.fillRect(bx+13,by+18+ln*7,78-ln*14,3);
+    g.fillStyle='#54371f'; g.fillRect(bx+8,by+44,7,14); g.fillRect(bx+89,by+44,7,14);
+  }
   g.fillStyle='#8f979e'; g.fillRect(3500,0,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
-  gradRect(g, 1400, 700, 700, 420, '#8fbf6a', '#74a854');
+  gradRect(g, 1150, 1050, 500, 400, '#7fbc63', '#6cab52'); // 花园空地
   g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 2; g.beginPath();
     // 大门口斑马线
   g.fillStyle = 'rgba(255,255,255,.8)';
-  for (let i = 0; i < 6; i++) g.fillRect(3440, 1340 + i * 34, 62, 20);
+  for (let i = 0; i < 6; i++) g.fillRect(3440, 620 + i * 34, 62, 20);
   // 去大操场小过道：打水水管旁小门向西水泥小路
   const tp=M.TRACK_PATH, tg=M.TRACK_GATE;
   g.fillStyle='#b9b4a6'; g.fillRect(tp.x,tp.y,tp.w,tp.h);
@@ -1191,15 +1285,13 @@ function drawGround(g, cam) {
   g.fillStyle='#c98a2d'; g.fillRect(tg.x-52,tg.y-72,104,18);
   g.fillStyle='#fff7dd'; g.fillRect(tg.x-46,tg.y-70,92,14);
   g.fillStyle='#c0271b'; g.font='bold 13px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText('大操场',tg.x,tg.y-63);
-  label(g,'打水水管旁小门 → 大操场',tg.x-60,tg.y+86);
-  // 操场：水泥地跑道 + 水泥内场（仿视频）
+  // 操场：红塑胶跑道 + 绿色内场
   const tr = M.TRACK;
   const trg = g.createRadialGradient(tr.cx, tr.cy, tr.ry * .3, tr.cx, tr.cy, tr.rx);
-  trg.addColorStop(0, '#c9c4b4'); trg.addColorStop(1, '#a8a28f');
+  trg.addColorStop(0, '#c84a3a'); trg.addColorStop(1, '#a83a2e');
   g.fillStyle = trg; g.beginPath(); g.ellipse(tr.cx, tr.cy, tr.rx, tr.ry, 0, 0, 7); g.fill();
   g.save(); g.beginPath(); g.ellipse(tr.cx, tr.cy, tr.rx, tr.ry, 0, 0, 7); g.clip();
-  g.fillStyle = 'rgba(90,85,70,.20)';                   // 跑道颗粒质感（确定性散布）
+  g.fillStyle = 'rgba(120,30,20,.25)';                   // 塑胶颗粒质感（确定性散布）
   for (let i = 0; i < 260; i++) {
     const a = i * 2.39996, rr = .72 + ((i * 37) % 27) / 100;
     g.fillRect(tr.cx + Math.cos(a) * tr.rx * rr, tr.cy + Math.sin(a) * tr.ry * rr, 4, 2.4);
@@ -1209,45 +1301,28 @@ function drawGround(g, cam) {
   for (let i = 1; i <= 4; i++) { g.beginPath(); g.ellipse(tr.cx, tr.cy, tr.rx - i * 26, tr.ry - i * 26, 0, 0, 7); g.stroke(); }
   g.save(); g.beginPath(); g.ellipse(tr.cx, tr.cy, tr.rx - 130, tr.ry - 130, 0, 0, 7); g.clip();
   const stripeW = tr.rx * 2 / 12;
-  for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#bdb7a4' : '#c8c2ae'; g.fillRect(tr.cx - tr.rx + i * stripeW, tr.cy - tr.ry, stripeW, tr.ry * 2); }
+  for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#5da653' : '#67b45c'; g.fillRect(tr.cx - tr.rx + i * stripeW, tr.cy - tr.ry, stripeW, tr.ry * 2); }
   g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4;
-  g.strokeRect(tr.cx - 680, tr.cy - 190, 1360, 380);
-  g.beginPath(); g.moveTo(tr.cx, tr.cy - 190); g.lineTo(tr.cx, tr.cy + 190); g.stroke();
+  g.strokeRect(tr.cx - 140, tr.cy - 240, 280, 480);
+  g.beginPath(); g.moveTo(tr.cx - 140, tr.cy); g.lineTo(tr.cx + 140, tr.cy); g.stroke();
   g.beginPath(); g.arc(tr.cx, tr.cy, 78, 0, 7); g.stroke();
   g.fillStyle = '#fff'; g.beginPath(); g.arc(tr.cx, tr.cy, 5, 0, 7); g.fill();
-  g.strokeRect(tr.cx - 680, tr.cy - 118, 168, 236);        // 禁区
-  g.strokeRect(tr.cx + 512, tr.cy - 118, 168, 236);
-  g.strokeRect(tr.cx - 680, tr.cy - 58, 62, 116);          // 小禁区
-  g.strokeRect(tr.cx + 618, tr.cy - 58, 62, 116);
-  g.beginPath(); g.arc(tr.cx - 512, tr.cy, 56, -1.05, 1.05); g.stroke();   // 禁区弧
-  g.beginPath(); g.arc(tr.cx + 512, tr.cy, 56, Math.PI - 1.05, Math.PI + 1.05); g.stroke();
-  [[-680,-190,0],[680,-190,Math.PI/2],[680,190,Math.PI],[-680,190,-Math.PI/2]].forEach(c => {
-    g.beginPath(); g.arc(tr.cx + c[0], tr.cy + c[1], 24, c[2], c[2] + Math.PI / 2); g.stroke(); }); // 角球弧
+  g.strokeRect(tr.cx - 100, tr.cy - 240, 200, 100);
+  g.strokeRect(tr.cx - 100, tr.cy + 140, 200, 100);
+  g.strokeRect(tr.cx - 55, tr.cy - 240, 110, 50);
+  g.strokeRect(tr.cx - 55, tr.cy + 190, 110, 50);
   g.restore();
-  [-1, 1].forEach(sd => {                                  // 球门：门柱横梁+球网
-    const gx2 = tr.cx + sd * 690;
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.6;
-    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(gx2 + sd * i * 6, tr.cy - 40); g.lineTo(gx2 + sd * i * 6, tr.cy + 40); g.stroke(); }
-    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(gx2, tr.cy - 40 + i * 20); g.lineTo(gx2 + sd * 24, tr.cy - 40 + i * 20); g.stroke(); }
-    g.fillStyle = '#fff'; g.fillRect(gx2 - 5, tr.cy - 44, 10, 88);
-    g.fillRect(sd < 0 ? gx2 - 5 : gx2 - 19, tr.cy - 44, 24, 8);
-  });
-  [[-680,-190],[680,-190],[680,190],[-680,190]].forEach(c => { // 角旗
-    g.fillStyle = '#e8b93c'; g.fillRect(tr.cx + c[0] - 2, tr.cy + c[1] - 26, 4, 26);
-    g.fillStyle = '#e0342c';
-    g.beginPath(); g.moveTo(tr.cx + c[0] + 2, tr.cy + c[1] - 26);
-    g.lineTo(tr.cx + c[0] + 20, tr.cy + c[1] - 20); g.lineTo(tr.cx + c[0] + 2, tr.cy + c[1] - 14);
-    g.closePath(); g.fill();
-  });
-  // 篮球场：绿地红边多块
   const ct = M.COURTS;
   for (let r = 0; r < M.BASKETBALL.length; r++) {
-    const cy = ct.y + r * (ct.h / 3);
-    g.fillStyle = '#b85c43'; g.fillRect(ct.x, cy, ct.w, ct.h / 3 - 8);
-    g.fillStyle = '#3f9e63'; g.fillRect(ct.x + 14, cy + 14, ct.w - 28, ct.h / 3 - 36);
+    const cy = ct.y + r * ct.h; // 一块整场: 场地与篮架同高同中心, 不再只画上三分之一
+    g.fillStyle = '#b85c43'; g.fillRect(ct.x, cy, ct.w, ct.h);
+    g.fillStyle = '#3f9e63'; g.fillRect(ct.x + 14, cy + 14, ct.w - 28, ct.h - 28);
     g.strokeStyle = '#fff'; g.lineWidth = 3;
-    g.strokeRect(ct.x + 14, cy + 14, ct.w - 28, ct.h / 3 - 36);
-    g.beginPath(); g.arc(ct.x + ct.w / 2, cy + ct.h / 6 - 4, 30, 0, 7); g.stroke();
+    g.strokeRect(ct.x + 14, cy + 14, ct.w - 28, ct.h - 28);
+    g.beginPath(); g.moveTo(ct.x + ct.w / 2, cy + 14); g.lineTo(ct.x + ct.w / 2, cy + ct.h - 14); g.stroke(); // 中线
+    g.beginPath(); g.arc(ct.x + ct.w / 2, cy + ct.h / 2 - 4, 52, 0, 7); g.stroke(); // 中圈对齐篮架高度
+    g.strokeRect(ct.x + 14, cy + ct.h / 2 - 94, 150, 180); // 三秒区
+    g.strokeRect(ct.x + ct.w - 164, cy + ct.h / 2 - 94, 150, 180);
     // 篮筐：立柱+白色篮板(红框)+橙色篮圈+白篮网，篮圈中心对齐 hoops 坐标（投篮落点）
     for (const [hi, hoop] of M.BASKETBALL[r].hoops.entries()) {
       const out = hi === 0 ? -1 : 1; // 立柱朝场外
@@ -1271,12 +1346,6 @@ function drawGround(g, cam) {
       g.beginPath(); g.ellipse(hoop.x, rimY, 14, 5.5, 0, 0, 7); g.stroke();
     }
   }
-  // 操场围墙（南墙）+ 红字标语
-  g.fillStyle='#e8e0c8'; g.fillRect(tr.cx-tr.rx+30,tr.cy+tr.ry+16,(tr.rx-30)*2,34);
-  g.strokeStyle='#a89a7c'; g.lineWidth=3; g.strokeRect(tr.cx-tr.rx+30,tr.cy+tr.ry+16,(tr.rx-30)*2,34);
-  g.fillStyle='#c0271b'; g.font='bold 26px "KaiTi","STKaiti",serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText('美丽的旧州中学欢迎你 · 加油新同学',tr.cx,tr.cy+tr.ry+34);
-  label(g, '大操场', tr.cx, tr.cy - tr.ry + 40);
   label(g, '篮球场', ct.x + ct.w / 2, ct.y - 26);
   // 羽毛球场 x2：东弯道内侧红区，绿色场地+白线+球网（草坪已恢复纯足球场）
   M.BADMINTON.forEach(bd => {
@@ -1300,31 +1369,9 @@ function drawGround(g, cam) {
     g.fillRect(bd.cx - 5, bd.y - 8, 10, 16); g.fillRect(bd.cx - 5, bd.y + bd.h - 8, 10, 16);
     label(g, '羽毛球', bd.cx, bd.y - 26);
   });
-  // 乒乓球桌区：浅色硬化地面 + 12 张竖着放的浅灰石质球台（长边南北向）
-  const ttX0 = Math.min(...M.TT_TABLES.map(t => t.cx)) - 48, ttX1 = Math.max(...M.TT_TABLES.map(t => t.cx)) + 48;
-  const ttY0 = Math.min(...M.TT_TABLES.map(t => t.cy)) - 58, ttY1 = Math.max(...M.TT_TABLES.map(t => t.cy)) + 58;
-  g.fillStyle = '#d8d2c2'; g.fillRect(ttX0, ttY0, ttX1 - ttX0, ttY1 - ttY0);
-  g.strokeStyle = 'rgba(150,142,120,.5)'; g.lineWidth = 2;
-  for (let gx = ttX0; gx <= ttX1; gx += 125) { g.beginPath(); g.moveTo(gx, ttY0); g.lineTo(gx, ttY1); g.stroke(); }
-  M.TT_TABLES.forEach(t => {
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(t.x + 4, t.y + 6, t.w, t.h);
-    g.fillStyle = '#9a9a94'; // 石质桌腿（南北两端）
-    g.fillRect(t.x + 3, t.y + 8, 7, 10); g.fillRect(t.x + t.w - 10, t.y + 8, 7, 10);
-    g.fillRect(t.x + 3, t.y + t.h - 18, 7, 10); g.fillRect(t.x + t.w - 10, t.y + t.h - 18, 7, 10);
-    g.fillStyle = '#dcdcd8'; g.fillRect(t.x, t.y, t.w, t.h); // 浅灰石质台面
-    g.fillStyle = '#c9c9c4'; g.fillRect(t.x + t.w - 6, t.y, 6, t.h);
-    g.strokeStyle = '#ffffff'; g.lineWidth = 2.4;
-    g.strokeRect(t.x + 3, t.y + 3, t.w - 6, t.h - 6);
-    g.beginPath(); g.moveTo(t.cx, t.y + 3); g.lineTo(t.cx, t.y + t.h - 3); g.stroke(); // 中线南北向
-    g.fillStyle = 'rgba(120,120,114,.35)'; // 石纹斑点
-    [[8,14],[20,30],[9,52],[21,62],[13,22]].forEach(p => g.fillRect(t.x + p[0], t.y + p[1], 3, 2));
-    g.fillStyle = '#3c4a42'; g.fillRect(t.x - 4, t.cy - 2, t.w + 8, 4); // 中网东西向
-    g.fillStyle = '#222'; g.fillRect(t.x - 6, t.cy - 3, 5, 6); g.fillRect(t.x + t.w + 1, t.cy - 3, 5, 6);
-  });
-  label(g, '乒乓球桌', ttX0 + 110, ttY0 - 26);
   // 长绿化带：与教学楼等长，灌木绿篱 + 两条小路缺口
   const gb = M.GREENBELT;
-  g.fillStyle = '#4e8f3f'; g.fillRect(gb.x, gb.y, gb.w, gb.h);
+  if (gb.w) { g.fillStyle = '#4e8f3f'; g.fillRect(gb.x, gb.y, gb.w, gb.h); }
   gb.segments.forEach(seg => {
     for (let bx = seg.x + 12; bx < seg.x + seg.w - 6; bx += 24) {
       const off = ((bx * 37) % 11) - 5;
@@ -2032,6 +2079,21 @@ function drawFurniture(g, f) {
         g.lineTo(f.x + 96 + i * 140, f.y + 6); g.stroke();
       }
       break;
+    case 'labbench': { // 实验台：台面+水槽+水龙头+试管架/烧杯
+      R(f.x, f.y, f.w, f.h, '#5d7a72'); R(f.x, f.y, f.w, 12, '#7fa398');
+      R(cx - 34, f.y + 18, 68, 34, '#dfe6e8'); // 水槽
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx, f.y + 35, 24, 11, 0, 0, 7); g.fill();
+      R(cx - 3, f.y + 8, 6, 16, '#8a94a0'); R(cx - 3, f.y + 8, 16, 5, '#8a94a0'); // 水龙头
+      for (let i = 0; i < 4; i++) { // 试管
+        R(f.x + 26 + i * 20, f.y + 22, 9, 26, ['#7fd4e8', '#f2c94c', '#f29bb4', '#9fe8b0'][i]);
+        R(f.x + 24 + i * 20, f.y + 18, 13, 5, '#e8eef2');
+      }
+      R(f.x + f.w - 74, f.y + 44, 58, 6, '#8a6b4a'); // 试管架
+      g.fillStyle = 'rgba(190,225,240,.9)'; // 烧杯
+      g.beginPath(); g.moveTo(f.x + f.w - 52, f.y + 16); g.lineTo(f.x + f.w - 24, f.y + 16);
+      g.lineTo(f.x + f.w - 28, f.y + 42); g.lineTo(f.x + f.w - 48, f.y + 42); g.closePath(); g.fill();
+      R(f.x + f.w - 50, f.y + 30, 22, 10, '#5da2d4');
+      break; }
     default: R(f.x, f.y, f.w, f.h, '#c9bfa5');
   }
 }
@@ -2112,6 +2174,9 @@ function drawInterior(g, L, players, now) {
         g.quadraticCurveTo(fx + i * 12 + 5, fy - 26 - ph * 16, fx + i * 12, fy - 34 - ph * 16);
         g.stroke();
       }
+    } else if (seat.action === 'experiment') {
+      g.font = '26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('🧪', fx, fy - 6);
     } else if (seat.action === 'read' || seat.action === 'study') {
       g.fillStyle = '#fdf8ec'; roundRect(g, fx - 24, fy - 15, 48, 30, 3); g.fill();
       g.strokeStyle = '#c9bfa5'; g.lineWidth = 2;
@@ -2316,8 +2381,6 @@ function drawMinimap() {
     mm.fillRect(b.x * sx + 1, b.y * sy + 1, Math.max(2, b.w * sx), Math.max(2, b.h * sy));
     mm.fillStyle = b.roof || '#c9bfa5';
     mm.fillRect(b.x * sx, b.y * sy, Math.max(2, b.w * sx), Math.max(2, b.h * sy)); });
-  mm.fillStyle = '#dcdcd8'; // 乒乓球桌
-  M.TT_TABLES.forEach(t => mm.fillRect(t.x * sx, t.y * sy, 1.8, 3));
   mm.fillStyle = '#7fd8a4'; // 羽毛球场 x2（东弯道）
   M.BADMINTON.forEach(bd => mm.fillRect(bd.x * sx, bd.y * sy, Math.max(3, bd.w * sx), Math.max(2, bd.h * sy)));
   mm.strokeStyle = '#22282f'; mm.lineWidth = 1.6; // 铁栅栏双道封闭带
@@ -2329,24 +2392,10 @@ function drawMinimap() {
     else mm.moveTo((seg.x + seg.w / 2) * sx, seg.y * sy),
       mm.lineTo((seg.x + seg.w / 2) * sx, (seg.y + seg.h) * sy);
     mm.stroke(); });
-  mm.fillStyle = '#f5a623'; // 电话墙 x2
-  M.PHONE_WALLS.forEach(w => mm.fillRect(w.x * sx - 2, w.y * sy - 1.5, 5, 3.5));
-  mm.fillStyle = '#e4572e'; // 水果窗口标记
-  mm.fillRect(M.FRUIT_STALLS.x * sx, M.FRUIT_STALLS.y * sy,
-              Math.max(4, M.FRUIT_STALLS.w * sx), 3);
-  mm.fillStyle = '#e0342c'; // 操场升旗台标记
-  mm.beginPath(); mm.arc(M.TRACK_FLAG.cx * sx, M.TRACK_FLAG.baseY * sy, 2.6, 0, 7); mm.fill();
-  mm.fillStyle = '#e0342c'; // 高考倒计时牌标记
-  mm.beginPath(); mm.arc(M.GAOKAO_SIGN.cx * sx, M.GAOKAO_SIGN.baseY * sy, 3, 0, 7); mm.fill();
-  mm.fillStyle = '#fff'; mm.strokeStyle = '#e8b93c'; mm.lineWidth = 1.6; // 花园标记
-  mm.beginPath(); mm.arc(M.STATUE.cx * sx, M.STATUE.baseY * sy, 3.2, 0, 7); mm.fill(); mm.stroke();
   M.PHOTO_SPOTS.forEach(sp => { // 拍照打卡点：粉点，未拍粉、拍过金
     mm.fillStyle = photoDone.has(sp.id) ? '#ffd23f' : '#ff5f8f';
     mm.strokeStyle = '#fff'; mm.lineWidth = 1;
     mm.beginPath(); mm.arc(sp.x * sx, sp.y * sy, 2.7, 0, 7); mm.fill(); mm.stroke(); });
-  mm.fillStyle = '#ff2e7e'; mm.strokeStyle = '#fff'; mm.lineWidth = 1.2; // 青春纪念墙
-  mm.beginPath(); mm.arc(M.MEMORIAL_WALL.cx * sx, M.MEMORIAL_WALL.baseY * sy, 3.6, 0, 7);
-  mm.fill(); mm.stroke();
   mm.fillStyle = '#ffd23f';
   others.forEach(p => { if (p.scene && p.scene !== 'outdoor') return;
     if (!hideVisible(p)) return; // 躲猫猫进行中对方不在小地图显示
@@ -2928,13 +2977,13 @@ function onMsg(m) {
       $('chat-list').innerHTML = '';
       (m.chat || []).forEach(addChat);
       addSys('已进入校园，和大家打个招呼吧');
-      setOnline(); renderWall();
+      setOnline(); renderWall(); refreshOnlinePanel();
       break;
     case 'player_joined':
       if (m.player.id !== me.id) { others.set(m.player.id, { ...m.player, tx: m.player.x, ty: m.player.y }); addSys(`${m.player.name} 进入了校园`); }
-      onlineCount = m.online; setOnline(); break;
+      onlineCount = m.online; setOnline(); refreshOnlinePanel(); break;
     case 'player_left':
-      others.delete(m.id); onlineCount = m.online; setOnline(); break;
+      others.delete(m.id); onlineCount = m.online; setOnline(); refreshOnlinePanel(); break;
     case 'memoir_count': // 服务端统计：多少人已创建回忆录（按钮旁徽标）
       updateMemoirCount(m.memoirCount); break;
     case 'scene_changed':
@@ -2942,6 +2991,7 @@ function onMsg(m) {
       me.pose = null; me.seat = null; me.moving = false;
       lastSentPos = { x: -1, y: -1 }; lastSceneUiAt = 0; lastActUiAt = 0;
       toast(m.scene === 'outdoor' ? '回到室外啦' : '进入' + (m.label || '室内'));
+      refreshOnlinePanel();
       break;
     case 'scene_rejected':
       $('fade').classList.remove('on');
@@ -2951,7 +3001,7 @@ function onMsg(m) {
       if (o) { o.scene = m.scene; o.pose = m.pose; o.seat = m.seat; o.posAt = Date.now();
         if (!m.pose) { o.bubble = null; o.talkAt = 0; } // 起身/出门后清掉夜聊气泡
         if (o !== me) { o.x = m.x; o.y = m.y; o.tx = m.x; o.ty = m.y; o.dir = m.dir; o.moving = false; } }
-      lastSceneUiAt = 0;
+      lastSceneUiAt = 0; refreshOnlinePanel();
       break; }
     case 'seat_changed':
       me.seat = m.seat; me.pose = m.pose; me.x = m.x; me.y = m.y; me.dir = m.dir;
@@ -3320,7 +3370,7 @@ function renderWall() {
   const fest = currentFestival();
   const card = document.querySelector('.wall-card');
   if (card) card.classList.toggle('festival', !!fest);
-  $('wall-title').textContent = fest ? fest.icon + ' ' + fest.name + ' · 大门留言墙' : '大门留言墙';
+  $('wall-title').textContent = fest ? fest.icon + ' ' + fest.name + ' · 东南门留言墙' : '东南门留言墙';
   list.innerHTML = notes.length ? '' : '<div class="note">墙上还空着，来贴第一条吧。</div>';
   const sorted = [...notes].sort((a, b) => wallSort === 'hot'
     ? ((b.likes || 0) + (b.replies || []).length) - ((a.likes || 0) + (a.replies || []).length) || b.at - a.at
@@ -3412,7 +3462,7 @@ function renderWall() {
           setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 0);
       } else {
         const hint = document.createElement('div'); hint.className = 'reply-hint';
-        hint.textContent = '走到大门旁的留言墙边，才能回复。'; box.appendChild(hint);
+        hint.textContent = '走到东南门旁的留言墙边，才能回复。'; box.appendChild(hint);
       }
       d.appendChild(box);
     }
@@ -3423,7 +3473,7 @@ function renderWall() {
   $('wall-img-btn').disabled = !near;
   $('wall-hint').textContent = adminMode ? '作者管理模式已开启：所有留言和回复都能删除。'
     : near ? '你就在留言墙边，可以贴留言、回复和点赞，自己的留言可删除。'
-    : '走到大门旁的留言墙边，才能贴留言和回复（点赞、删自己的留言不限位置）。';
+    : '走到东南门旁的留言墙边，才能贴留言和回复（点赞、删自己的留言不限位置）。';
 }
 $('sort-new').onclick = () => { wallSort = 'new';
   $('sort-new').classList.add('on'); $('sort-hot').classList.remove('on'); renderWall(); };
@@ -3842,9 +3892,9 @@ function frame(now) {
     $('btn-note').classList.toggle('hidden', !nearWall());
     $('btn-greet').classList.toggle('hidden', !nearAuthorNpc());
     updateClinicTalkUI();
-    $('btn-gaokao').classList.toggle('hidden', !nearGaokaoSign());
-    $('btn-fruit').classList.toggle('hidden', !nearFruitStall());
-    if (!nearFruitStall()) $('fruit-panel').classList.add('hidden');
+    /* 已去掉 */
+    /* 已去掉 */
+    /* 已去掉 */
     updateActivityUI(now);
     updateHideUI(now);
     if (wsOpen && hideActive() && myHideRole() && !me.seat &&
@@ -3926,13 +3976,7 @@ function frame(now) {
       .concat([{ y: 1520, gate: true }])
       .concat(players.map(p => ({ y: p.y, p })))
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
-      .concat([{ y: M.STATUE.baseY, statue: true }])
-      .concat(M.PHONE_WALLS.map(w => ({ y: w.y + w.h, phoneWall: w })))
       .concat([{ y: M.AUTHOR_NPC.y, authorNpc: true }])
-      .concat([{ y: M.GAOKAO_SIGN.baseY, gaokaoSign: true }])
-      .concat([{ y: M.FRUIT_STALLS.y + M.FRUIT_STALLS.h, fruitStalls: true }])
-      .concat([{ y: M.TRACK_FLAG.baseY, trackFlag: true }])
-      .concat([{ y: M.MEMORIAL_WALL.baseY, memorialWall: true }])
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
       if (it.building) {
@@ -3941,14 +3985,8 @@ function frame(now) {
         drawEntranceDoors(ctx, it.building.id); // 门画在自家立面上，随楼排序
       }
       else if (it.gate) drawGate(ctx);
-      else if (it.statue) drawStatue(ctx);
-      else if (it.gaokaoSign) drawGaokaoSign(ctx, now);
-      else if (it.fruitStalls) drawFruitStalls(ctx, now);
-      else if (it.trackFlag) drawTrackFlag(ctx, now);
-      else if (it.memorialWall) drawMemorialWall(ctx, now);
       else if (it.authorNpc) drawAuthorNpc(ctx, now);
       else if (it.tree) drawTree(ctx, it.tree);
-      else if (it.phoneWall) drawPhoneWall(ctx, it.phoneWall);
       else drawPlayer(ctx, it.p, it.p === me);
     });
     players.forEach(p => drawSpeechBubble(ctx, p)); // 气泡最上层，不被称号牌/建筑/树挡
@@ -3966,13 +4004,8 @@ function frame(now) {
     // 楼前设施用其实际占地，frontY 为其基底；重画时只挖掉重叠部分，不整窗变黑
     glowOccluders = players.flatMap(p => playerGlowOccluders(ctx, p))
       .concat([
-        { x: M.GAOKAO_SIGN.cx - 74, y: M.GAOKAO_SIGN.baseY - 178, w: 148, h: 178, frontY: M.GAOKAO_SIGN.baseY },
-        { x: M.STATUE.cx - 60, y: M.STATUE.baseY - 196, w: 120, h: 196, frontY: M.STATUE.baseY },
-        { x: M.FRUIT_STALLS.x, y: M.FRUIT_STALLS.y - 34, w: M.FRUIT_STALLS.w, h: M.FRUIT_STALLS.h + 34, frontY: M.FRUIT_STALLS.y + M.FRUIT_STALLS.h },
-        { x: M.MEMORIAL_WALL.x - 24, y: M.MEMORIAL_WALL.baseY - 252, w: M.MEMORIAL_WALL.w + 48, h: 252, frontY: M.MEMORIAL_WALL.baseY },
         { x: M.AUTHOR_NPC.x - 80, y: M.AUTHOR_NPC.y - 156, w: 160, h: 164, frontY: M.AUTHOR_NPC.y }
       ])
-      .concat(M.PHONE_WALLS.map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h, frontY: w.y + w.h })))
       // 楼前（基底 y 更大）的树冠同样挡亮窗重画；楼后的树不挡（frontY 判断）
       .concat(visibleTrees.map(t => ({ x: t.x - 44 * t.s, y: t.y - 70 * t.s,
         w: 88 * t.s, h: 80 * t.s, frontY: t.y })));
@@ -4021,9 +4054,15 @@ requestAnimationFrame(frame);
 /* ---------- 动作表情 / 打卡 / 私聊 / 公告 / 课表铃声 / 节日 / 拍照 ---------- */
 let myCheckins = new Set();
 const EMOTE_ICON = { wave: '👋', jump: '🦘', heart: '❤️', clap: '👏' };
+let lastEmoteClickAt = 0;
 document.querySelectorAll('#emote-bar button').forEach(b => {
   b.onclick = () => {
+    if (!entered) return;
     if (!wsOpen) return toast('还没连上服务器，稍等一下');
+    if (me.seat) return toast(me.pose === 'lie' ? '先起床再做动作' : '先站起来再做动作');
+    if (Date.now() - lastEmoteClickAt < 1200) return toast('动作太频繁，稍等一下');
+    lastEmoteClickAt = Date.now();
+    me.emote = b.dataset.emote; me.emoteAt = Date.now(); // 自己先动，服务端再广播给同场景的人
     send({ type: 'emote', kind: b.dataset.emote });
   };
 });
@@ -4031,22 +4070,22 @@ $('btn-greet').onclick = () => {
   if (!wsOpen) return toast('还没连上服务器，稍等一下');
   send({ type: 'npc_greet' });
 };
-$('btn-gaokao').onclick = () => { // 走近点开倒计时牌大图
+if($('btn-gaokao')) $('btn-gaokao').onclick = () => { // 走近点开倒计时牌大图
   const info = gaokaoInfo();
   $('gaokao-days').textContent = info.days;
   $('gaokao-date').textContent = info.days === 0
     ? '今天就是高考日，加油！' : info.year + ' 年 6 月 7 日高考';
   $('gaokao-panel').classList.remove('hidden');
 };
-$('gaokao-close').onclick = () => $('gaokao-panel').classList.add('hidden');
-$('btn-fruit').onclick = () => { // 走近开着的水果窗口买水果
+if($('gaokao-close')) $('gaokao-close').onclick = () => $('gaokao-panel').classList.add('hidden');
+if($('btn-fruit')) $('btn-fruit').onclick = () => { // 走近开着的水果窗口买水果
   const st = nearFruitStall(); if (!st) return;
   $('fruit-say').textContent = ['同学，看看想吃点啥？都是新鲜的！',
     '今天的水果可甜啦，尝尝？', '多吃水果，身体棒棒！'][st.n % 3];
   $('fruit-panel').classList.remove('hidden');
 };
-$('fruit-close').onclick = () => $('fruit-panel').classList.add('hidden');
-$('fruit-panel').addEventListener('click', e => {
+if($('fruit-close')) $('fruit-close').onclick = () => $('fruit-panel').classList.add('hidden');
+if($('fruit-panel')) $('fruit-panel').addEventListener('click', e => {
   if (e.target === $('fruit-panel')) $('fruit-panel').classList.add('hidden');
 });
 document.querySelectorAll('#fruit-panel [data-fruit]').forEach(b => {
@@ -4224,7 +4263,7 @@ $('btn-clinic-talk').onclick = () => {
   clinicNode('start');
 };
 
-$('gaokao-panel').addEventListener('click', e => {
+if($('gaokao-panel')) $('gaokao-panel').addEventListener('click', e => {
   if (e.target === $('gaokao-panel')) $('gaokao-panel').classList.add('hidden');
 });
 function updateCheckinProgress() {
@@ -4266,6 +4305,9 @@ function pmThread(id, name, cohort) {
 function updatePmBadge() {
   let n = 0; pmThreads.forEach(t => { n += t.unread; });
   $('btn-online').innerHTML = '👥 在线' + (n ? '<span class="badge">' + n + '</span>' : '');
+}
+function refreshOnlinePanel() {
+  if (!$('online-panel').classList.contains('hidden')) renderOnline();
 }
 function renderOnline() {
   const pk = $('online-count');
@@ -4632,8 +4674,6 @@ $('btn-photo-spot').onclick = () => {
   $('btn-photo-spot').classList.add('hidden');
   toast('📸 正在构图，站好别动…');
 };
-/* 青春纪念墙：专属怀念打卡场景——老照片墙（拍立得照片格）+ 毕业季布置
-   （彩旗/气球/花束/毕业帽）+ 中央怀旧相框，站红毯上拍照就是回忆杀 */
 function drawMemorialWall(g, now) {
   const mw = M.MEMORIAL_WALL, cx = mw.cx, baseY = mw.baseY;
   const x = mw.x, top = baseY - 238, w = mw.w;
@@ -4670,7 +4710,6 @@ function drawMemorialWall(g, now) {
   roundRect(g, cx - 132, top + 14, 264, 52, 12); g.stroke();
   g.fillStyle = '#fdf3d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 35px "KaiTi","STKaiti","PingFang SC",serif';
-  g.fillText('青春纪念墙', cx, top + 36);
   g.font = '700 15px "PingFang SC","Microsoft YaHei",sans-serif';
   g.fillStyle = '#f2c894';
   g.fillText('时 光 打 卡 点 · 毕 业 季', cx, top + 58);
@@ -5010,7 +5049,7 @@ function nearestPhoneWall() {
   return M.PHONE_WALLS.find(w => M.nearPhoneWall(w, me.x, me.y)) || null;
 }
 let lastPhoneUiAt = 0;
-function updatePhoneUI(now) {
+function updatePhoneUI(now) { return; // 电话已去掉
   if (now - lastPhoneUiAt < 150) return;
   lastPhoneUiAt = now;
   const w = nearestPhoneWall();
@@ -5077,7 +5116,7 @@ function usePhone(ph) {
   send({ type: 'phone_use', phone: ph.id });
   beep(660, .15);
 }
-$('btn-phone').onclick = () => {
+if($('btn-phone')) $('btn-phone').onclick = () => {
   const w = nearestPhoneWall();
   if (!w) return;
   if (!wsReady()) return toast('还没连上服务器，稍等一下');
@@ -5091,7 +5130,7 @@ $('btn-phone').onclick = () => {
   usePhone(free[0]);
 };
 (function buildPhoneKeys() {
-  const box = $('phone-keys');
+  const box = $('phone-keys'); if(!box) return;
   const FREQ = { '1':697,'2':770,'3':852,'4':697,'5':770,'6':852,
                  '7':697,'8':770,'9':852,'*':941,'0':941,'#':941 };
   '123456789*0#'.split('').forEach(k => {
@@ -5117,7 +5156,7 @@ function showCallLine() {
   if (callIdx < callLines.length - 1) // 不点下一句也会自己往下聊
     callTimers.push(setTimeout(() => { callIdx++; showCallLine(); }, 5200));
 }
-$('phone-call').onclick = () => {
+if($('phone-call')) $('phone-call').onclick = () => {
   if (!myPhone) return;
   if (dialed.length < 3) return toast('先拨个号码吧（比如家里的）');
   callState = 'ringing';
@@ -5136,7 +5175,7 @@ $('phone-call').onclick = () => {
     showCallLine();
   }, 5000));
 };
-$('phone-next').onclick = () => {
+if($('phone-next')) $('phone-next').onclick = () => {
   if (callState !== 'talking') return;
   if (callIdx < callLines.length - 1) { callIdx++; showCallLine(); }
 };
@@ -5149,8 +5188,8 @@ function hangupPhone(notifyServer) {
   if (notifyServer && was) send({ type: 'phone_leave' });
   if (was) beep(440, .14);
 }
-$('phone-hangup').onclick = () => { hangupPhone(true); toast('电话挂断啦'); };
-$('phone-close').onclick = () => hangupPhone(true);
+if($('phone-hangup')) $('phone-hangup').onclick = () => { hangupPhone(true); toast('电话挂断啦'); };
+if($('phone-close')) $('phone-close').onclick = () => hangupPhone(true);
 
 
 /* ---------- 回忆录：左右翻页，每人数据不同 ----------
@@ -5732,7 +5771,7 @@ function buildMemoir(keepPage) {
       '</div>' +
       (d.latest
         ? '<div class="memoir-note">我最近贴的一条：<br>「' + escHtml(d.latest.text || '（一张图片）') + '」</div>'
-        : '<p class="memoir-quote">留言墙上还没有你的话，<br>去大门边贴第一条吧。</p>') +
+        : '<p class="memoir-quote">留言墙上还没有你的话，<br>去东南门边贴第一条吧。</p>') +
       '</div>',
     '<div class="memoir-page" style="' + memoirPageBg(d.hue, 5) + '">' +
       '<h2>⏳ 时光统计</h2>' +
