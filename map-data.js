@@ -58,7 +58,9 @@
     building({ id:'teach-1', label:'教学楼', cx:1260, cy:1900, w:580, h:205, floors:4, roof:'#e58aa5', facade:'#f4b183', style:'peach' }),
     building({ id:'teach-2', label:'教学楼', cx:1975, cy:1900, w:580, h:205, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'teach-3', label:'教学楼', cx:2950, cy:1900, w:650, h:205, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
-    building({ id:'wc-south', label:'男厕 女厕', cx:1500, cy:2380, w:620, h:110, floors:1, roof:'#8b97a5', facade:'#eef0ea' }),
+    // 厕所移到右边教学楼 teach-2(x1685-2265)正南对着: 西缘贴新栅栏东侧,
+    // 东缘让器材室(x2095起)留东侧通道, 与 teach-2 西段对齐相对
+    building({ id:'wc-south', label:'男厕 女厕', cx:1873, cy:2380, w:360, h:110, floors:1, roof:'#8b97a5', facade:'#eef0ea' }),
     // 南门(东南门)向北进: 左手(西)器材室小屋, 右手(东)门岗警卫室
     building({ id:'sports-equip', label:'体育器材室', cx:2180, cy:2400, w:170, h:120, floors:1, roof:'#7a8aa0', facade:'#ecefe8' }),
     building({ id:'gate-se', label:'东南门', cx:2450, cy:2420, w:260, h:110, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
@@ -162,19 +164,20 @@
     segments:[{ x:156, y:250, w:90, h:1890, vert:true },      // 南北主段 y250-2140(南接教学楼南侧横路)
               { x:156, y:250, w:322, h:90, vert:false }] };   // 北端东折段 x156-478, 接操场小门过道
 
-  /* 栅栏+常开栅栏门（用户 2026-12-26: 整排连上连到教学楼, 只最下面
-     那个栅栏是开着的; 主直路改走教学楼间支路线后栅栏移到主路西侧）:
-     南北向一排铁栅栏在主直路(x1557-1677)西侧 x1542-1550, 不劈路;
-     北端接小卖部门前路南缘 (y1000), 沿同一条线往南一直连到教学楼
-     (teach-1 x970-1550) 北墙东端 (y1798), 整排一整条中间不断口;
-     横路东西向在栅栏处被封, 绕最下面门过; 只留最下面一个常开门:
-     门洞 y1708-1798 (横路以南、紧贴教学楼北墙, 宽90, 无碰撞),
-     门扇敞开贴栅栏西侧本体 (leaf x1530-1542,y1618-1708, 不另设
-     碰撞, 不压主路/横路), 从这儿东西穿过进主路。 */
-  var LAB_FENCE = { id:'lab-fence', label:'栅栏', x:1542, w:8, y:1000, h:798,
-    segments:[{ x:1542, y:1000, w:8, h:708 }],                 // 栅栏本体一整段 y1000-1708(碰撞, 无断口)
-    gates:[{ x:1542, y:1708, w:8, h:90, label:'栅栏门' }],      // 最下面唯一门洞 y1708-1798(无碰撞常开, 接教学楼北墙)
-    leaves:[{ x:1530, y:1618, w:12, h:90 }] };                  // 常开门扇敞开贴栅栏西侧本体(不压主路)
+  /* 栅栏+常开栅栏门（用户 2026-12-26 手画: 原主路西侧栅栏去掉,
+     改到右边教学楼 teach-2 西头往南的竖线, 厕所移到 teach-2 正南对着）:
+     南北向一排铁栅栏在主直路(x1557-1677)东侧、teach-2 西缘(x1685)贴线
+     x1677-1685, 不压主直路不穿教学楼墙; 北端接 teach-2 北墙西角
+     (y1798), 沿同一条线往南穿教学楼南侧路(y2060-2140), 一直连到
+     新厕所(x1693-2053)北墙西端 (y2325), 整排一整条中间不断口;
+     教学楼南侧路东西向在栅栏处被封, 绕最下面门过; 只留最下面一个
+     常开门: 门洞 y2235-2325 (南侧路以南、紧贴厕所北墙, 宽90, 无碰撞),
+     门扇敞开贴栅栏西侧本体 (leaf x1665-1677,y2145-2235, 不另设
+     碰撞, 在主路南端以南不压路), 从这儿东西穿过。 */
+  var LAB_FENCE = { id:'lab-fence', label:'栅栏', x:1677, w:8, y:1798, h:527,
+    segments:[{ x:1677, y:1798, w:8, h:437 }],                 // 栅栏本体一整段 y1798-2235(碰撞, 无断口)
+    gates:[{ x:1677, y:2235, w:8, h:90, label:'栅栏门' }],      // 最下面唯一门洞 y2235-2325(无碰撞常开, 接厕所北墙)
+    leaves:[{ x:1665, y:2145, w:12, h:90 }] };                  // 常开门扇敞开贴栅栏西侧本体(主路南端以南)
   LAB_FENCE.gate = LAB_FENCE.gates[0];                          // 兼容旧引用
   LAB_FENCE.leaf = LAB_FENCE.leaves[0];
   /* 实验楼南边电话亭 x4（用户 2026-12-26 红点4个: 西2东2两两一组）:
@@ -204,7 +207,7 @@
     // 不用改成大道）: 单个连续矩形 x1557-1677 宽120, 中心线 x1617
     // 与教学楼间支路中心/小卖部门口(1617,905)对齐; 北起店门口与门前
     // 东西路十字相交, 笔直往南穿横路、穿教学楼间隙, 南接教学楼南侧路。
-    // 实验楼/宿舍南楼收窄东让、电话亭全在路东草地、栅栏在路西,
+    // 实验楼/宿舍南楼收窄东让、电话亭全在路东草地、栅栏在路东贴 teach-2 西缘,
     // 路面不被任何建筑/亭/栏杆/宣传栏/路灯压住。
     { id:'market-south-road', label:'小卖部主直路', kind:'road', x:1557, y:905, w:120, h:1235, vert:true },
     // 西侧支路(原西边直路保留为普通路): 花园东侧南北向, 南抵教学楼北墙
@@ -231,9 +234,9 @@
     // 留言墙北侧空地接教学楼南侧路; 作者 NPC 东侧小广场接大道
     { id:'wall-apron', label:'留言墙前空地', kind:'apron', x:2170, y:2140, w:220, h:45, vert:false },
     { id:'author-plaza', label:'大道东侧小广场', kind:'apron', x:2520, y:2140, w:240, h:120, vert:false },
-    // 厕所: 东侧小路南下 + 南侧门前空地(男女门都在南侧)
-    { id:'wc-east-path', label:'厕所东侧路', kind:'path', x:1830, y:2140, w:80, h:330, vert:true },
-    { id:'wc-apron', label:'厕所门前空地', kind:'apron', x:1190, y:2435, w:720, h:75, vert:false },
+    // 厕所(teach-2正南): 东侧小路南下(厕所东缘/器材室西缘之间) + 南侧门前空地
+    { id:'wc-east-path', label:'厕所东侧路', kind:'path', x:2053, y:2140, w:40, h:335, vert:true },
+    { id:'wc-apron', label:'厕所门前空地', kind:'apron', x:1693, y:2435, w:360, h:75, vert:false },
     // 器材室/门岗门前空地 + 门岗西侧小路(东南门与警卫室之间)
     { id:'sports-apron', label:'器材室门前空地', kind:'apron', x:1830, y:2460, w:490, h:50, vert:false },
     { id:'guard-path', label:'门岗西侧路', kind:'path', x:2585, y:2140, w:45, h:370, vert:true },
@@ -350,7 +353,7 @@
    .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
    .concat(GREENBELT.segments)
    .concat(FENCE.segments)
-   .concat(LAB_FENCE.segments) // 主路西侧栅栏碰撞(整排一整条, 只最下面门洞无碰撞常开)
+   .concat(LAB_FENCE.segments) // teach-2西缘栅栏碰撞(整排一整条, 只最下面门洞无碰撞常开)
    .concat(PHONE_BOOTHS.map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; })) // 电话亭小碰撞
    .concat(PHONE_WALLS.map(function (w) { return { x:w.x, y:w.y, w:w.w, h:w.h }; }))
    .concat([{ x:AUTHOR_NPC.x - 15, y:AUTHOR_NPC.y - 12, w:30, h:24 }]); // 作者NPC小碰撞
