@@ -1178,6 +1178,37 @@ function drawGate(g) {
   label(g,'东门 · 育才街',3340,980); label(g,'小操场',1850,405);
 }
 
+/* 打水竖管一根: 立管从水槽后升起, 顶部弯头向东伸出龙头朝下, 红色阀门轮,
+   细水流落进水槽溅起小水花; 基底 y+20 参与深度排序(人站管南在管前) */
+function drawWaterPipe(g, p) {
+  const bx = p.x, by = p.y + 20;                       // 管脚(水槽西侧)
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  g.beginPath(); g.ellipse(bx + 8, by + 4, 22, 6, 0, 0, 7); g.fill();   // 地面影
+  g.fillStyle = '#5a6a72'; g.fillRect(bx - 9, by - 6, 18, 10);          // 管脚法兰座
+  g.fillStyle = '#7d929c'; g.fillRect(bx - 6, by - 52, 12, 48);         // 立管
+  g.fillStyle = '#a9c2cc'; g.fillRect(bx - 6, by - 52, 4, 48);          // 管身高光
+  g.fillStyle = '#54666f'; g.fillRect(bx + 3, by - 52, 3, 48);          // 管身暗面
+  g.fillStyle = '#6d828c'; g.fillRect(bx - 8, by - 34, 16, 6);          // 管箍
+  g.fillStyle = '#7d929c'; g.fillRect(bx - 6, by - 60, 34, 11);         // 顶部弯头横管(向东)
+  g.fillStyle = '#a9c2cc'; g.fillRect(bx - 6, by - 60, 34, 4);
+  g.beginPath(); g.arc(bx, by - 55, 8, 0, 7); g.fillStyle = '#7d929c'; g.fill(); // 弯头圆角
+  g.fillStyle = '#54666f'; g.fillRect(bx + 21, by - 52, 9, 14);         // 龙头下垂嘴
+  g.fillStyle = '#c8a24a'; g.fillRect(bx + 20, by - 40, 11, 5);         // 龙头铜口
+  // 红色阀门轮(立管东侧, 十字辐条)
+  const vx = bx + 13, vy = by - 42;
+  g.strokeStyle = '#b03a2a'; g.lineWidth = 4;
+  g.beginPath(); g.arc(vx, vy, 9, 0, 7); g.stroke();
+  g.lineWidth = 3; g.beginPath();
+  g.moveTo(vx - 9, vy); g.lineTo(vx + 9, vy); g.moveTo(vx, vy - 9); g.lineTo(vx, vy + 9); g.stroke();
+  g.fillStyle = '#7a2a1e'; g.beginPath(); g.arc(vx, vy, 3.4, 0, 7); g.fill();
+  // 水流: 龙头下细柱 + 落槽水花
+  g.fillStyle = 'rgba(170,225,245,.85)'; g.fillRect(bx + 23, by - 35, 5, 33);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(bx + 24.5, by - 35, 2, 33);
+  g.strokeStyle = 'rgba(220,245,255,.9)'; g.lineWidth = 2;
+  g.beginPath(); g.ellipse(bx + 25, by + 1, 11, 4, 0, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(235,250,255,.95)';
+  [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
+}
 function drawGround(g, cam) {
   const x0 = Math.max(0, cam.x - 60), y0 = Math.max(0, cam.y - 60);
   const x1 = Math.min(M.WORLD.w, cam.x + VW / cam.zoom + 60);
@@ -1287,11 +1318,31 @@ function drawGround(g, cam) {
     g.strokeStyle='#8a8272'; g.lineWidth=3; g.strokeRect(gd.x+1.5,gd.y+1.5,gd.w-3,gd.h-3);
     label(g,'花园',gd.cx,gd.y-18);
   })();
+  // 打水水管处: 西墙一排竖管(无房子/棚顶) — 水泥地坪+长水槽+排水沟, 立管本体按深度排序另画
+  (()=>{ const wp=M.WATER_PIPES;
+    wp.segments.forEach(seg=>{
+      g.fillStyle='rgba(0,0,0,.16)'; g.fillRect(wp.x-4,seg.y+5,wp.w+16,seg.h);       // 地坪影
+      gradRect(g,wp.x-8,seg.y-4,wp.w+16,seg.h+8,'#c4c0b2','#aaa58f');               // 水泥地坪
+      g.strokeStyle='rgba(110,105,90,.5)'; g.lineWidth=2; g.beginPath();             // 地坪伸缩缝
+      for(let y=seg.y+28;y<seg.y+seg.h;y+=56){ g.moveTo(wp.x-6,y); g.lineTo(wp.x+wp.w+6,y); } g.stroke();
+      g.fillStyle='#8d8a7c'; g.fillRect(wp.x+2,seg.y+2,wp.w-4,seg.h-4);              // 水槽外壁
+      gradRect(g,wp.x+8,seg.y+8,wp.w-16,seg.h-16,'#5e7d84','#46666e');              // 槽内
+      gradRect(g,wp.x+13,seg.y+13,wp.w-26,seg.h-26,'#7fc4d8','#4f97ad');            // 槽中水面
+      g.fillStyle='rgba(255,255,255,.35)';                                           // 水面反光
+      for(let y=seg.y+22;y<seg.y+seg.h-16;y+=34) g.fillRect(wp.x+18,y,16,3);
+      g.strokeStyle='rgba(70,80,84,.65)'; g.lineWidth=3;                             // 每管一个槽格分隔
+      wp.pipes.filter(p=>p.y>seg.y&&p.y<seg.y+seg.h).forEach(p=>{
+        g.beginPath(); g.moveTo(wp.x+6,p.y+27); g.lineTo(wp.x+wp.w-6,p.y+27); g.stroke(); });
+      g.fillStyle='#6f6c5e'; g.fillRect(wp.x+wp.w+2,seg.y,5,seg.h);                  // 东侧排水沟
+      g.fillStyle='rgba(90,160,190,.55)'; g.fillRect(wp.x+wp.w+3,seg.y+4,3,seg.h-8);
+    });
+    label(g,'打水水管处',152,1374);                                                  // 贴墙小牌(原水管房南草地)
+  })();
   g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 2; g.beginPath();
     // 大门口斑马线
   g.fillStyle = 'rgba(255,255,255,.8)';
   for (let i = 0; i < 6; i++) g.fillRect(3440, 620 + i * 34, 62, 20);
-  // 去大操场小过道：打水水管旁小门向西水泥小路
+  // 去大操场小过道：食堂西北小门向西水泥小路
   const tp=M.TRACK_PATH, tg=M.TRACK_GATE;
   g.fillStyle='#b9b4a6'; g.fillRect(tp.x,tp.y,tp.w,tp.h);
   g.fillStyle='#cfc9b8'; g.fillRect(tp.x,tp.y+6,tp.w,tp.h-12);
@@ -2391,6 +2442,9 @@ function drawMinimap() {
   mm.fillRect(M.AVENUE.x * sx, M.AVENUE.y * sy, Math.max(2, M.AVENUE.w * sx), M.AVENUE.h * sy);
   mm.fillStyle = '#b85c43';                                // 小操场/篮球场
   mm.fillRect(M.COURTS.x * sx, M.COURTS.y * sy, M.COURTS.w * sx, M.COURTS.h * sy);
+  mm.fillStyle = '#4fa8c4';                                // 打水水管排(贴西墙细长条, 非房子)
+  M.WATER_PIPES.segments.forEach(seg =>
+    mm.fillRect(M.WATER_PIPES.x * sx, seg.y * sy, Math.max(2, M.WATER_PIPES.w * sx), seg.h * sy));
   mm.fillStyle = '#4e9440';                                // 正方形花坛
   mm.fillRect(M.GARDEN.x * sx, M.GARDEN.y * sy, Math.max(2, M.GARDEN.w * sx), Math.max(2, M.GARDEN.h * sy));
   mm.fillStyle = 'rgba(255,255,255,.85)';                  // 北标记
@@ -3999,6 +4053,7 @@ function frame(now) {
       .concat(players.map(p => ({ y: p.y, p })))
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
       .concat([{ y: M.AUTHOR_NPC.y, authorNpc: true }])
+      .concat(M.WATER_PIPES.pipes.map(p => ({ y: p.y + 20, waterPipe: p })))
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
       if (it.building) {
@@ -4008,6 +4063,7 @@ function frame(now) {
       }
       else if (it.gate) drawGate(ctx);
       else if (it.authorNpc) drawAuthorNpc(ctx, now);
+      else if (it.waterPipe) drawWaterPipe(ctx, it.waterPipe);
       else if (it.tree) drawTree(ctx, it.tree);
       else drawPlayer(ctx, it.p, it.p === me);
     });
@@ -4335,8 +4391,16 @@ function renderOnline() {
   const pk = $('online-count');
   if (pk) pk.textContent = `当前 ${onlineCount} 人`;
   const list = $('online-list'); list.innerHTML = '';
-  const where = p => !p.scene || p.scene === 'outdoor' ? '室外'
-    : ((M.entranceById(p.scene) || {}).label || '室内');
+  const where = p => {
+    if (!p.scene || p.scene === 'outdoor') {
+      const wp = M.WATER_PIPES;   // 在西墙水管排边: 显示打水水管处
+      if (p.x != null && p.x < wp.x + wp.w + 110 &&
+          wp.segments.some(sg => p.y > sg.y - 60 && p.y < sg.y + sg.h + 60))
+        return wp.label;
+      return '室外';
+    }
+    return (M.entranceById(p.scene) || {}).label || '室内';
+  };
   const mk = (p, isMe) => {
     const b = document.createElement('button');
     b.className = 'online-item'; b.type = 'button';

@@ -44,7 +44,7 @@
     building({ id:'gate-ne', label:'东北门', cx:3480, cy:280, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'gate-east', label:'东门', cx:3480, cy:700, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'canteen', label:'食堂', cx:700, cy:1150, w:900, h:420, floors:2, roof:'#3f6fb5', facade:'#f6d365', style:'yellow' }),
-    building({ id:'water-pipes', label:'打水水管处', cx:150, cy:1150, w:110, h:420, floors:1, roof:'#3d8fa8', facade:'#eef4f2' }),
+    // 打水水管处不是房子: 见下方 WATER_PIPES(西墙一排竖管, 无室内)
     building({ id:'lab', label:'实验楼', cx:1880, cy:1300, w:760, h:225, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'main', label:'综合楼', cx:3050, cy:1300, w:760, h:245, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
     building({ id:'teach-junior', label:'初中部教学楼', cx:600, cy:1900, w:700, h:205, floors:5, roof:'#3f6fb5', facade:'#f2c94c', style:'yellow' }),
@@ -91,7 +91,7 @@
 
   // 操场椭圆：中心按 SCALE 拉开，半径放大 1.25 倍（跑道更宽敞）
   var TRACK = { cx: 450, cy: 420, rx: 330, ry: 380 }; // 校外西北大操场跑道
-  // 大操场小门+小过道：打水水管处西侧小门，向西沿北侧小过道直达大操场东缘
+  // 大操场小门+小过道：食堂西北小门，向西沿北侧小过道直达大操场东缘
   var TRACK_GATE = { x: 450, y: 830, label:'去大操场小门' };
   var TRACK_PATH = { x: 422, y: 800, w: 56, h: 140 };
   /* 操场升旗台（用户站位：足球场南边线与南侧跑道之间、中线正南）：
@@ -114,6 +114,15 @@
   GARDEN.cx = GARDEN.x + GARDEN.w / 2; GARDEN.cy = GARDEN.y + GARDEN.h / 2;
   // 南北大道（东南门正对, 向北到小操场南）: 西侧建筑东缘须 < AVENUE.x
   var AVENUE = { x:2380, y:680, w:140, h:1740 };
+  /* 打水水管处（用户 2026-12-26 红圈: 食堂西南、沿西墙到初中部教学楼西端）:
+     只有一排竖着的水管, 没有房子/棚顶。贴西墙南北向一排立管+龙头+水槽,
+     横路(y1580-1660)处断开不压路面, 分南北两段; 每段薄碰撞, 东侧留通道
+     沿墙南北走、能站到管前打水。原食堂西的蓝顶水管房已删, 原地为草地通道。 */
+  var WATER_PIPES = { id:'water-pipes', label:'打水水管处', x:84, w:66,
+    segments:[{ y:1405, h:170 }, { y:1695, h:280 }], pipes:[] };
+  [1435, 1490, 1545, 1725, 1780, 1835, 1890, 1945].forEach(function (py) {
+    WATER_PIPES.pipes.push({ x:112, y:py });
+  });
 
   /* ---------- 互动运动区 ----------
      乒乓球桌：中部老师宿舍（teacher-mid）北侧空地，12 张浅灰石质球台
@@ -208,6 +217,8 @@
 
   // 大门石柱 + 雕像基座 + 乒乓球台 + 绿化带 + 铁栅栏碰撞（小矩形，玩家可绕行）
   var EXTRA_COLLIDERS = [{ x:GARDEN.x, y:GARDEN.y, w:GARDEN.w, h:GARDEN.h }] // 正方形花坛碰撞
+   .concat(WATER_PIPES.segments.map(function (s) { // 水管排水槽薄碰撞(东侧通道可走)
+     return { x:WATER_PIPES.x, y:s.y, w:WATER_PIPES.w, h:s.h }; }))
    .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
    .concat(GREENBELT.segments)
    .concat(FENCE.segments)
@@ -383,7 +394,7 @@
   Object.keys(INTERIOR_TYPES).forEach(function (k) { INTERIORS[k] = buildInterior(k); });
   // 建筑 -> 室内类型
   function interiorTypeOf(id) {
-    // 只有真实建筑可进入；校门/打水水管处/车棚是室外设施，无室内入口
+    // 只有真实建筑可进入；校门/车棚是室外设施，无室内入口（打水水管不是建筑）
     return { 'dorm-a':'dorm8', 'dorm-b':'dorm8', 'junior-dorm':'dorm8',
       'teach-junior':'classroom', 'teach-1':'classroom', 'teach-2':'classroom', 'teach-3':'classroom',
       canteen:'canteen', market:'market', lab:'lab', main:'hall',
@@ -447,7 +458,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,
