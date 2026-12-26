@@ -275,7 +275,7 @@
     classroom: { label:'教室', w:980, h:660, floor:'#dcc79e', floor2:'#d0b98c', wall:'#f4ecd6', accent:'#2e5d4b' },
     canteen:   { label:'食堂', w:1020, h:680, floor:'#e8ddc8', floor2:'#dccfb2', wall:'#f7efdc', accent:'#c0452f' },
     dorm8:     { label:'宿舍', w:900, h:620, floor:'#d8c2a0', floor2:'#cbb28c', wall:'#f2e8d2', accent:'#66788f' },
-    market:    { label:'小卖部', w:940, h:640, floor:'#e3e8ea', floor2:'#d2dade', wall:'#eef4f2', accent:'#1f8a80' },
+    market:    { label:'小卖部·眼镜店', w:940, h:640, floor:'#e3e8ea', floor2:'#d2dade', wall:'#eef4f2', accent:'#1f8a80' },
     lab:       { label:'实验室', w:940, h:640, floor:'#dfe6e2', floor2:'#ccd8d2', wall:'#eef3ee', accent:'#2e7d6b' },
     hall:      { label:'综合楼大厅', w:1020, h:660, floor:'#e9dfc6', floor2:'#dbcdaa', wall:'#f8f1de', accent:'#e8732a' },
     sports:    { label:'体育器材室', w:900, h:620, floor:'#d5d8d2', floor2:'#c2c7c0', wall:'#ecefe8', accent:'#7a8aa0' },
@@ -333,14 +333,29 @@
       F('desk', 370, 470, 160, 56);
       Seat('dorm-desk', 450, 552, 'sit', 'study', '坐下写作业', 'up', 532, 552);
     } else if (type === 'market') {
-      [176, 306, 436].forEach(function (sy) {
-        F('shelf', 110, sy, 320, 56, { goods:'snack' });
-        F('shelf', 510, sy, 320, 56, { goods:'drink' });
-      });
-      F('counter', 640, 536, 240, 62);
-      NPC(760, 524, '收银员', 'cashier', ['欢迎光临', '结账请到这边', '新到的面包在货架上']);
-      F('crates', 110, 530, 150, 66);
-      F('fridge', 60, 60, 130, 74);
+      // 一栋房子两家店：左小卖部、右眼镜店，中间隔断留门洞互通，南边共用入口
+      F('shopsign', 70, 36, 320, 62, { collide:false, text:'小卖部', shop:'market' });
+      F('shopsign', 550, 36, 320, 62, { collide:false, text:'眼镜店', shop:'glasses' });
+      F('partition', 458, 110, 24, 170);   // 隔断北段
+      F('partition', 458, 370, 24, 140);   // 隔断南段（中间 y280-370 为门洞）
+      // 左：小卖部（冰箱、零食/饮料货架、货箱、柜台+收银员）
+      F('fridge', 56, 120, 110, 70);
+      F('shelf', 190, 120, 240, 52, { goods:'snack' });
+      F('shelf', 70, 220, 360, 52, { goods:'snack' });
+      F('shelf', 70, 330, 360, 52, { goods:'drink' });
+      F('crates', 70, 440, 130, 62);
+      F('counter', 220, 470, 210, 58);
+      NPC(325, 452, '收银员', 'cashier', ['欢迎光临', '结账请到这边', '新到的面包在货架上']);
+      // 右：眼镜店（墙面镜框陈列、展示柜、验光台+视力表、试戴镜+长椅、店员）
+      F('framewall', 540, 120, 330, 56);
+      F('glasscase', 540, 230, 330, 58);
+      NPC(705, 214, '眼镜店员', 'optician', ['欢迎光临眼镜店', '镜框都在展示柜里，慢慢挑', '验光免费，坐下测一下', '试戴去镜子那边看看']);
+      F('desk', 540, 360, 200, 56);        // 验光台
+      Seat('eye-test', 640, 442, 'sit', 'rest', '坐下验光', 'up', 776, 442);
+      F('eyechart', 796, 330, 88, 124, { collide:false }); // 视力表（东墙）
+      F('mirror', 540, 470, 180, 44, { collide:false });   // 试戴镜
+      F('bench', 756, 470, 130, 44);
+      Seat('eye-try', 821, 540, 'sit', 'rest', '坐下试戴眼镜', 'up', 821, 572);
     } else if (type === 'lab') {
       // 实验楼室内=实验室：黑板讲台、仪器柜、实验台（带水槽）、坐下做实验
       F('blackboard', 300, 28, 340, 84, { collide:false });
@@ -425,7 +440,8 @@
     }
     var type = interiorTypeOf(b.id);
     if (!type) return;
-    ENTRANCES.push({ id:b.id, building:b.id, label:b.label, type:type,
+    ENTRANCES.push({ id:b.id, building:b.id,
+      label: b.id === 'market' ? '小卖部·眼镜店' : b.label, type:type,
       doorX: Math.round(b.x + b.w / 2), doorY: b.y + b.h });
   });
   function entranceById(id) {

@@ -1851,7 +1851,7 @@ function drawNPC(g, n, now) {
   g.fillStyle = 'rgba(0,0,0,.25)';
   g.beginPath(); g.ellipse(n.x, n.y + 3, wang ? 19 : 15, 6, 0, 0, 7); g.fill();
   const coat = { teacher:'#3a4a6b', aunt:'#f4f4f4', doctor:'#ffffff',
-                 cashier:'#1f8a80', guard:'#4a5a3a' }[n.role] || '#555';
+                 cashier:'#1f8a80', guard:'#4a5a3a', optician:'#3a6ea8' }[n.role] || '#555';
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   if (wang) {
     const bob = Math.sin(now / 620) * 1.1; // 轻轻晃，像在哼小曲儿
@@ -2165,6 +2165,55 @@ function drawFurniture(g, f) {
       g.beginPath(); g.moveTo(f.x + f.w - 52, f.y + 16); g.lineTo(f.x + f.w - 24, f.y + 16);
       g.lineTo(f.x + f.w - 28, f.y + 42); g.lineTo(f.x + f.w - 48, f.y + 42); g.closePath(); g.fill();
       R(f.x + f.w - 50, f.y + 30, 22, 10, '#5da2d4');
+      break; }
+    case 'shopsign': { // 店招牌：小卖部青绿 / 眼镜店蓝，带小图标
+      const bg = f.shop === 'glasses' ? '#2e5d8a' : '#1f8a80';
+      R(f.x, f.y, f.w, f.h, bg);
+      g.strokeStyle = '#ffe9a8'; g.lineWidth = 4; g.strokeRect(f.x + 3, f.y + 3, f.w - 6, f.h - 6);
+      g.fillStyle = '#ffffff'; g.font = 'bold 36px "PingFang SC","Microsoft YaHei",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText((f.shop === 'glasses' ? '👓 ' : '🛒 ') + f.text, cx, cy + 2);
+      break; }
+    case 'partition': // 两店隔断墙（带墙裙）
+      R(f.x, f.y, f.w, f.h, '#d8cfc0'); R(f.x, f.y, f.w, 10, '#b8ab94');
+      R(f.x, f.y + f.h - 14, f.w, 14, '#8a94a0');
+      break;
+    case 'framewall': { // 眼镜店墙面镜框陈列：两排镜框
+      R(f.x, f.y, f.w, f.h, '#e8eef4');
+      g.strokeStyle = '#8a94a0'; g.lineWidth = 3; g.strokeRect(f.x + 2, f.y + 2, f.w - 4, f.h - 4);
+      const fc = ['#26303a', '#c0392b', '#2e6fb0', '#e8b93c', '#8e5aa8', '#3f9e63'];
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
+        const fx = f.x + 34 + i * 52, fy = f.y + 16 + r * 26;
+        g.strokeStyle = fc[(i + r * 3) % fc.length]; g.lineWidth = 3;
+        g.strokeRect(fx - 15, fy - 7, 13, 14); g.strokeRect(fx + 2, fy - 7, 13, 14);
+        g.beginPath(); g.moveTo(fx - 2, fy - 3); g.lineTo(fx + 2, fy - 3); g.stroke(); // 鼻梁
+      }
+      break; }
+    case 'glasscase': { // 眼镜展示柜：玻璃柜面下摆镜框
+      R(f.x, f.y, f.w, f.h, '#5d718c'); R(f.x, f.y, f.w, 12, '#7d94ac');
+      R(f.x + 8, f.y + 16, f.w - 16, f.h - 24, 'rgba(190,225,240,.85)');
+      const fc = ['#26303a', '#c0392b', '#2e6fb0', '#e8b93c', '#8e5aa8', '#3f9e63', '#e07a2a'];
+      for (let i = 0; i < 7; i++) {
+        const fx = f.x + 36 + i * 44, fy = f.y + f.h / 2 + 6;
+        g.strokeStyle = fc[i % fc.length]; g.lineWidth = 3;
+        g.beginPath(); g.arc(fx - 9, fy, 8, 0, 7); g.stroke();
+        g.beginPath(); g.arc(fx + 9, fy, 8, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(fx - 1, fy - 3); g.lineTo(fx + 1, fy - 3); g.stroke();
+      }
+      break; }
+    case 'eyechart': { // 视力表：白底 E 字由大到小
+      R(f.x, f.y, f.w, f.h, '#ffffff');
+      g.strokeStyle = '#8a94a0'; g.lineWidth = 3; g.strokeRect(f.x + 2, f.y + 2, f.w - 4, f.h - 4);
+      R(f.x + 8, f.y + 6, f.w - 16, 16, '#c0392b');
+      g.fillStyle = '#ffffff'; g.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('视力表', cx, f.y + 15);
+      g.fillStyle = '#26303a';
+      [30, 24, 18, 14, 11, 8].forEach((sz, r) => {
+        g.font = 'bold ' + sz + 'px sans-serif';
+        const n = r < 2 ? 1 : (r < 4 ? 2 : 3);
+        for (let i = 0; i < n; i++)
+          g.fillText('E', cx + (i - (n - 1) / 2) * (sz + 8), f.y + 40 + r * 15 + sz / 3);
+      });
       break; }
     default: R(f.x, f.y, f.w, f.h, '#c9bfa5');
   }
