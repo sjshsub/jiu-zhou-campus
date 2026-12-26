@@ -1357,7 +1357,11 @@ function drawGround(g, cam) {
   };
   // 道路网(数据驱动, 见 map-data ROADS): 先门前空地/小路, 再铺装路, 交叉口连通
   M.ROADS.filter(r => r.kind !== 'road').forEach(r => pavement(r.x, r.y, r.w, r.h));
-  M.ROADS.filter(r => r.kind === 'road').forEach(r => road(r.x, r.y, r.w, r.h, r.vert));
+  // 小卖部南北直路最后画: 与门前路/横路交叉口不被横路路缘切断, 一整条路面无缝通到底
+  M.ROADS.filter(r => r.kind === 'road' && r.id !== 'market-south-road')
+    .forEach(r => road(r.x, r.y, r.w, r.h, r.vert));
+  M.ROADS.filter(r => r.id === 'market-south-road')
+    .forEach(r => road(r.x, r.y, r.w, r.h, r.vert));
   // 西侧长路: 沿西墙/食堂西侧南北向, 北端折向东接大操场小门过道, 南穿横路到教学楼南侧路
   M.WEST_ROAD.segments.forEach(sg => road(sg.x, sg.y, sg.w, sg.h, sg.vert));
   // 一进大门水泥大道(照片): 灰水泥板+伸缩缝+ faint 黄中线, 正对东南门向北
@@ -1418,9 +1422,9 @@ function drawGround(g, cam) {
   g.fillStyle='#8f979e'; g.fillRect(3500,M.WORLD.minY,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
-  // 大花园（卫星图标红一大块: 食堂东/实验楼西空地占满）: 石台沿+四块花丛+十字小路+树+长椅
+  // 大花园（卫星图标红一大块, 整块在小卖部南北直路西侧不压路）: 石台沿+四块花丛+十字小路+树+长椅
   (()=>{ const gd=M.GARDEN;
-    g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(gd.x+6,gd.y+8,gd.w,gd.h);
+    g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(gd.x+6,gd.y+8,gd.w-6,gd.h); // 影不溢到东边直路
     gradRect(g,gd.x,gd.y,gd.w,gd.h,'#b8b0a0','#9d9688');              // 石砌台沿
     gradRect(g,gd.x+10,gd.y+10,gd.w-20,gd.h-20,'#57a047','#437f36'); // 园内绿地底
     // 十字小路(可穿行): 素面铺装, 北接小卖部门前路、南接横路、东西通两侧通道

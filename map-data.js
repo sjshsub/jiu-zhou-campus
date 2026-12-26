@@ -45,7 +45,8 @@
     building({ id:'junior-dorm', label:'初中部宿舍', cx:3130, cy:820, w:520, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
     building({ id:'gate-ne', label:'东北门', cx:3480, cy:280, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'gate-east', label:'东门', cx:3480, cy:700, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
-    building({ id:'canteen', label:'食堂', cx:700, cy:1150, w:900, h:420, floors:2, roof:'#3f6fb5', facade:'#f6d365', style:'yellow' }),
+    // 食堂收窄让小卖部南北直路+花园(西缘x250不变, 东缘910, 门cx580)
+    building({ id:'canteen', label:'食堂', cx:580, cy:1150, w:660, h:420, floors:2, roof:'#3f6fb5', facade:'#f6d365', style:'yellow' }),
     // 打水水管处不是房子: 见下方 WATER_PIPES(西墙一排竖管, 无室内)
     building({ id:'lab', label:'实验楼', cx:1880, cy:1300, w:760, h:225, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'main', label:'综合楼', cx:3050, cy:1300, w:760, h:245, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
@@ -120,21 +121,22 @@
   // 东侧篮球场区：位置按 SCALE，场地宽 x1.2、高 x1.3
   var COURTS = { x: 1440, y: 430, w: 820, h: 250 }; // 小操场(南北两宿舍之间, 与宿舍同宽对齐, 东缘2260在大道路西)
   /* 大花园（卫星图「花园」标红一大块, 用户 2026-12-26: 不是小花坛, 是挺大的园）:
-     食堂东、实验楼西的空地尽量占满 —— 北抵小卖部门前路(y920-1000)以南,
-     南抵横路(y1580)以北, 东西与食堂/实验楼各留 45px 通道绕行。
-     园内十字小路(竖路接门前路/横路, 横路通东西两侧)可穿行,
-     四块花丛(beds)才碰撞, 小路/园口不挡。面积 260x520, 为旧花坛 2 倍。 */
-  var GARDEN = { id:'garden', label:'花园', x:1195, y:1030, w:260, h:520 };
+     小卖部南北直路(x1220-1340)必须笔直不压 —— 花园整块移到直路西侧,
+     食堂收窄(东缘910)让位, 园西留50px通道, 园东缘贴直路西缘;
+     北抵小卖部门前路(y920-1000)以南, 南抵横路(y1580)以北。
+     园内十字小路(竖路接门前路/横路, 横路东口直通南北直路)可穿行,
+     四块花丛(beds)才碰撞, 小路/园口不挡。面积 260x520 不变。 */
+  var GARDEN = { id:'garden', label:'花园', x:960, y:1030, w:260, h:520 };
   GARDEN.cx = GARDEN.x + GARDEN.w / 2; GARDEN.cy = GARDEN.y + GARDEN.h / 2;
-  GARDEN.pathV = { x:GARDEN.cx - 35, y:GARDEN.y, w:70, h:GARDEN.h };        // 竖小路 x1290-1360
+  GARDEN.pathV = { x:GARDEN.cx - 35, y:GARDEN.y, w:70, h:GARDEN.h };        // 竖小路 x1055-1125
   GARDEN.pathH = { x:GARDEN.x, y:GARDEN.cy - 35, w:GARDEN.w, h:70 };        // 横小路 y1255-1325
   GARDEN.beds = [                                                            // 四块花丛(碰撞)
-    { x:1213, y:1048, w:77, h:207 }, { x:1360, y:1048, w:77, h:207 },
-    { x:1213, y:1325, w:77, h:207 }, { x:1360, y:1325, w:77, h:207 }];
-  GARDEN.trees = [ { x:1252, y:1120 }, { x:1398, y:1180 }, { x:1252, y:1430 },
-                   { x:1398, y:1490 }, { x:1398, y:1100 }, { x:1252, y:1500 } ];
-  GARDEN.benches = [ { x:1272, y:1160 }, { x:1362, y:1160 },                 // 竖路两侧长椅(贴花丛边)
-                     { x:1272, y:1420 }, { x:1362, y:1420 } ];
+    { x:978, y:1048, w:77, h:207 }, { x:1125, y:1048, w:77, h:207 },
+    { x:978, y:1325, w:77, h:207 }, { x:1125, y:1325, w:77, h:207 }];
+  GARDEN.trees = [ { x:1017, y:1120 }, { x:1163, y:1180 }, { x:1017, y:1430 },
+                   { x:1163, y:1490 }, { x:1163, y:1100 }, { x:1017, y:1500 } ];
+  GARDEN.benches = [ { x:1037, y:1160 }, { x:1127, y:1160 },                 // 竖路两侧长椅(贴花丛边)
+                     { x:1037, y:1420 }, { x:1127, y:1420 } ];
   // 南北大道（东南门正对, 向北到小操场南）: 西侧建筑东缘须 < AVENUE.x
   var AVENUE = { x:2380, y:680, w:140, h:1740 };
   /* 打水水管处（用户 2026-12-26 红圈: 食堂西南、沿西墙到初中部教学楼西端;
@@ -161,8 +163,8 @@
      南北向一排铁栅栏贴实验楼西墙一线 (x1486-1494, 实验楼西缘1500),
      北端接实验楼西头 (y1188), 沿同一条线往南一直连到南边教学楼
      (teach-1 x975-1575) 北墙 (y1798), 中间不缺段;
-     花园东缘1455与栅栏之间留约31px通道, 花园十字小路东口不堵
-     (出园口进通道, 北绕栅栏头/南走栅栏门)。
+     栅栏整排在小卖部南北直路(x1220-1340)东边, 不劈路;
+     直路与栅栏之间留草地通道, 穿常开门洞东到实验楼前停车区。
      两处常开栅栏门门洞无碰撞、门扇敞开贴栅栏西侧 (leaves, 不另设碰撞):
      y1460-1580 实验楼南门洞(穿门东到实验楼前停车区/南北路),
      y1580-1660 横路门洞(横路东西通行、南北路南端汇入横路不断);
@@ -199,14 +201,14 @@
     { id:'market-front', label:'小卖部门前路', kind:'road', x:1150, y:920, w:2350, h:80, vert:false },
     { id:'market-west-lane', label:'食堂北侧路', kind:'road', x:156, y:860, w:989, h:80, vert:false },
     { id:'market-apron', label:'小卖部门前空地', kind:'apron', x:1040, y:905, w:375, h:35, vert:false },
-    // 实验楼西侧南北路（用户 2026-12-26 红线: 这条路一直通着, 通小卖部眼镜店）:
-    // 北端接小卖部门前路(往西到店门口), 南穿宿舍南/实验楼北停车区切口,
-    // 贴实验楼西墙/花园东侧南下(中段收窄到楼墙以西, 不钻楼底/不压花丛),
-    // 穿常开栅栏门门洞(y1460-1580, 栅栏本体在路东侧仍挡人), 穿实验楼南
-    // 停车区切口, 南端接横路(东行接教学楼间支路)。全程一条通路。
-    { id:'lab-west-road-north', label:'实验楼西侧南北路', kind:'road', x:1440, y:920, w:90, h:268, vert:true },
-    { id:'lab-west-road-mid', label:'实验楼西侧南北路', kind:'road', x:1440, y:1188, w:60, h:225, vert:true },
-    { id:'lab-west-road-south', label:'实验楼西侧南北路', kind:'road', x:1440, y:1413, w:90, h:247, vert:true },
+    // 小卖部南北直路（用户 2026-12-26: 这条路一直竖着, 头是小卖部,
+    // 到底是小卖部, 这条道是直的 —— 不管调建筑大小都要直通）:
+    // 单个连续矩形, 中心线 x1280 正对小卖部·眼镜店门口(1280,905),
+    // 北起店门口, 与门前东西路十字相交, 一路笔直往南穿横路,
+    // 南端抵教学楼(teach-1)北墙。宽120全程等宽无拐弯无残段;
+    // 花园整块在路西、食堂收窄让位, 停车区/栅栏/电话亭全在路东,
+    // 路面不被任何建筑/花丛/车/亭/栏杆/宣传栏/路灯压住。
+    { id:'market-south-road', label:'小卖部南北直路', kind:'road', x:1220, y:905, w:120, h:893, vert:true },
     // 横路: 西端止于水管排东侧(x166), 与西侧长路交叉连通, 东到育才街
     { id:'cross-road', label:'横路', kind:'road', x:166, y:1580, w:3334, h:80, vert:false },
     // 教学楼南侧横路: 西接西侧长路南端, 东到育才街, 各教学楼门前空地接它
@@ -215,7 +217,7 @@
     // 正对厕所北侧, 南接教学楼南侧路
     { id:'teach-spur', label:'教学楼间支路', kind:'road', x:1580, y:1580, w:75, h:560, vert:true },
     // 各入口门前小路/空地
-    { id:'canteen-path', label:'食堂门前路', kind:'path', x:655, y:1360, w:90, h:220, vert:true },
+    { id:'canteen-path', label:'食堂门前路', kind:'path', x:535, y:1360, w:90, h:220, vert:true },
     { id:'lab-path', label:'实验楼门前路', kind:'path', x:1835, y:1413, w:90, h:167, vert:true },
     { id:'main-path', label:'综合楼门前路', kind:'path', x:3005, y:1423, w:90, h:157, vert:true },
     { id:'dorm-a-apron', label:'宿舍北楼门前空地', kind:'apron', x:1805, y:380, w:90, h:50, vert:true },
@@ -224,8 +226,8 @@
     { id:'teach-2-apron', label:'教学楼门前空地', kind:'apron', x:1915, y:2003, w:90, h:57, vert:true },
     { id:'teach-3-apron', label:'教学楼门前空地', kind:'apron', x:2905, y:2003, w:90, h:57, vert:true },
     // 花园南北园口接路(园内十字小路见 GARDEN)
-    { id:'garden-north-path', label:'花园北口路', kind:'path', x:1280, y:1000, w:90, h:30, vert:true },
-    { id:'garden-south-path', label:'花园南口路', kind:'path', x:1280, y:1550, w:90, h:30, vert:true },
+    { id:'garden-north-path', label:'花园北口路', kind:'path', x:1045, y:1000, w:90, h:30, vert:true },
+    { id:'garden-south-path', label:'花园南口路', kind:'path', x:1045, y:1550, w:90, h:30, vert:true },
     // 小操场东南角接大道(原草地断口)
     { id:'courts-connector', label:'小操场接大道', kind:'apron', x:2260, y:640, w:260, h:80, vert:false },
     // 留言墙北侧空地接教学楼南侧路; 作者 NPC 东侧小广场接大道
@@ -247,8 +249,8 @@
   ];
   /* 停车区: 让开小卖部门前路 —— 北区(宿舍南/实验楼北)北缘退到门前路南缘 y1000,
      车位排数不变(上下两排, 只是车位进深略收); 实验楼前一排不变, 正门通道留空。
-     实验楼西侧南北路(x1440-1530)经过处切开: 北区/实验楼南西区西缘退到 x1530,
-     车位/停着的车不压路(北区车位排数不变, 南西区少一个车位)。 */
+     全部在小卖部南北直路(x1220-1340)东边以外: 北区/实验楼南西区
+     西缘 x1530, 车位/停着的车不压直路。 */
   var PARKING_LOTS = [
     { id:'lot-north', x:1530, y:1000, w:730, h:180, rows:[[1008,76],[1172,-76]], label:'停车区', labelX:1880, labelY:1098 },
     { id:'lot-north-east', x:2535, y:1000, w:200, h:173, rows:[[1008,74],[1165,-74]] },
