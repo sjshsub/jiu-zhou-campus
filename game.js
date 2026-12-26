@@ -1256,7 +1256,7 @@ function drawWaterPipe(g, p) {
 /* 主直路西侧铁栅栏(整排一整条连到教学楼北墙, 只最下面门洞常开):
    细竖杆均匀分布+两道横杆+立柱对齐栅栏线; 按小段分深度排序绘制
    (drawLabFenceRange), 玩家在栅栏任一段南北/东西时遮挡正确, 不整排
-   一个深度; 杆高30/杆宽2.5 不压路面不穿停车区/电话亭/墙体。 */
+   一个深度; 杆高30/杆宽2.5 不压路面不穿电话亭/墙体。 */
 const LAB_FENCE_BAR_H = 30;                       // 竖杆高(与门扇同高)
 function drawLabFencePost(g, cx, py) {            // 立柱: 对齐栅栏线, 柱帽+基座
   g.fillStyle = '#8a8f94'; g.fillRect(cx - 6, py - 2, 12, 5);        // 水泥基座
@@ -1398,41 +1398,6 @@ function drawGround(g, cam) {
     g.moveTo(rx+rw/3,ry);g.lineTo(rx+rw/3,ry+rh);g.moveTo(rx+rw*2/3,ry);g.lineTo(rx+rw*2/3,ry+rh);g.stroke();
     g.fillStyle='rgba(214,178,74,.55)'; g.fillRect(rx+rw/2-2,ry,4,rh);
     g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(rx+5,ry,7,rh); g.fillRect(rx+rw-12,ry,7,rh);
-  })();
-  // 停车区: 实验楼后面(宿舍与实验楼中间) + 实验楼前面, 沥青地面+白色停车位
-  // (不压小卖部门前路/大道/横路; 实验楼正门前留出入口通道)
-  (()=>{ const lot=(x,y,w,h,rows)=>{
-      g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x+5,y+7,w,h);
-      gradRect(g,x,y,w,h,'#5b6066','#4c5157');
-      g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=2; g.strokeRect(x+3,y+3,w-6,h-6);
-      g.fillStyle='rgba(255,255,255,.07)';
-      for(let i=0;i<w*h/9000;i++) g.fillRect(x+((i*137)%Math.max(1,w-8)),y+((i*89)%Math.max(1,h-6)),5,2);
-      const sw=64; // 车位宽
-      g.strokeStyle='rgba(255,255,255,.92)'; g.lineWidth=3; g.beginPath();
-      rows.forEach(r=>{ // r: [stallY, stallH]
-        for(let sx=x+10;sx+sw<=x+w-6;sx+=sw){ g.moveTo(sx,r[0]); g.lineTo(sx,r[0]+r[1]); }
-        g.moveTo(x+10,r[0]); g.lineTo(x+10+Math.floor((w-16)/sw)*sw,r[0]);
-      });
-      g.stroke();
-      // 少数停着的车(俯视简化: 车身+车窗+车轮), 确定性散布
-      const carCols=['#c8ccd2','#7a8aa0','#8a4a3a','#3a4a5a','#d8d2c4'];
-      rows.forEach((r,ri)=>{
-        for(let sx=x+10,ci=0;sx+sw<=x+w-6;sx+=sw,ci++){
-          if((ci*7+ri*3+Math.round(x/10))%4!==0) continue;
-          const cxp=sx+9,cyp=r[0]+(r[1]>0?12:r[1]+12),cw=sw-18,ch=Math.abs(r[1])-24;
-          g.fillStyle='rgba(0,0,0,.30)'; roundRect(g,cxp+3,cyp+5,cw,ch,10); g.fill();
-          g.fillStyle=carCols[(ci+ri)%carCols.length]; roundRect(g,cxp,cyp,cw,ch,10); g.fill();
-          g.fillStyle='rgba(30,45,60,.85)'; roundRect(g,cxp+6,cyp+ch*.30,cw-12,ch*.34,6); g.fill();
-          g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(cxp+8,cyp+ch*.34,cw-16,5);
-          g.fillStyle='#22262a';
-          [[cxp-3,cyp+10],[cxp+cw-4,cyp+10],[cxp-3,cyp+ch-24],[cxp+cw-4,cyp+ch-24]]
-            .forEach(p=>g.fillRect(p[0],p[1],7,14));
-        }
-      });
-    };
-    // 数据驱动(map-data PARKING_LOTS): 北区让开小卖部门前路, 实验楼正门前留通道
-    M.PARKING_LOTS.forEach(L => { lot(L.x, L.y, L.w, L.h, L.rows);
-      if (L.label) label(g, L.label, L.labelX, L.labelY); });
   })();
   // 大道左边(西侧)一排宣传栏: 棕红框+白纸面+红标题条, 沿大道西侧教学楼北侧空地(让开横路)
   M.NOTICE_BOARDS.forEach(nb=>{ const bx=nb.x,by=nb.y;
@@ -2666,8 +2631,6 @@ function drawMinimap() {
   mm.fillRect(M.AVENUE.x * sx, M.AVENUE.y * sy, Math.max(2, M.AVENUE.w * sx), M.AVENUE.h * sy);
   M.WEST_ROAD.segments.forEach(sg =>                       // 西侧长路(北通大操场)
     mm.fillRect(sg.x * sx, sg.y * sy, Math.max(2, sg.w * sx), Math.max(2, sg.h * sy)));
-  mm.fillStyle = 'rgba(90,96,104,.9)';                     // 停车区
-  M.PARKING_LOTS.forEach(L => mm.fillRect(L.x * sx, L.y * sy, Math.max(2, L.w * sx), Math.max(2, L.h * sy)));
   mm.fillStyle = '#b85c43';                                // 小操场/篮球场
   mm.fillRect(M.COURTS.x * sx, M.COURTS.y * sy, M.COURTS.w * sx, M.COURTS.h * sy);
   mm.fillStyle = '#4fa8c4';                                // 打水水管排(贴西墙细长条, 非房子)
@@ -3918,7 +3881,7 @@ function applyWeather(w) {
     (w.sunrise && w.sunset ? ` · 日出${w.sunrise} 日落${w.sunset}` : '');
 }
 // 路灯位置（大道/西侧长路/横路/南侧路路边）
-const LAMPS = M.LAMPS;   // 沿路边草地(map-data), 不占路面/停车区/建筑
+const LAMPS = M.LAMPS;   // 沿路边草地(map-data), 不占路面/建筑
 function drawLamps(g, cam, darkness) {
   if (darkness < .12) return;
   const x0 = cam.x - 160, x1 = cam.x + VW / cam.zoom + 160;

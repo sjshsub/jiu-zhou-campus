@@ -179,7 +179,7 @@
   LAB_FENCE.leaf = LAB_FENCE.leaves[0];
   /* 实验楼南边电话亭 x4（用户 2026-12-26 红点4个: 西2东2两两一组）:
      亭子不是小房子——无室内/入口, 只有顶棚+玻璃隔板+电话机, 小碰撞。
-     全在主直路东侧、实验楼南停车区北排边沿 (避开实验楼门前路x1927-2017, 西2东2),
+     全在主直路东侧、实验楼南草地上 (避开实验楼门前路x1927-2017, 西2东2),
      不堵横路/入口, 能走近看。 */
   var PHONE_BOOTHS = [
     { id:'booth-1', label:'电话亭', x:1700, y:1462, w:48, h:40 },
@@ -191,7 +191,7 @@
   /* ---------- 道路网（用户 2026-12-26: 路正对小卖部 + 把路都让开、优化细节） ----------
      数据驱动: 前端按此绘制、minimap 同步、测试校验连通/不压建筑。
      kind: road=铺装路(路缘+中线), path=门前小路, apron=门前空地/广场(素面铺装)。
-     原则: 路不钻楼底、不压停车区/宣传栏/花园; 每栋入口有路面直达最近的路;
+     原则: 路不钻楼底、不压宣传栏/花园; 每栋入口有路面直达最近的路;
      交叉口路面连通无草地断口。建筑坐标一律未动。 */
   var ROADS = [
     // 小卖部门前路: 东西向正对店门(门 x1617,y905), 与主直路十字相交,
@@ -200,12 +200,12 @@
     { id:'market-west-lane', label:'食堂北侧路', kind:'road', x:156, y:860, w:1351, h:80, vert:false },
     { id:'market-apron', label:'小卖部门前空地', kind:'apron', x:1507, y:905, w:220, h:35, vert:false },
     // 主直路（用户 2026-12-26 纠正: 教学楼间支路那条线往北笔直连通,
-    // 穿过原停车场/实验楼位置, 走到头是小卖部, 中间没有一点东西挡着;
+    // 穿过实验楼原西端位置, 走到头是小卖部, 中间没有一点东西挡着;
     // 不用改成大道）: 单个连续矩形 x1557-1677 宽120, 中心线 x1617
     // 与教学楼间支路中心/小卖部门口(1617,905)对齐; 北起店门口与门前
     // 东西路十字相交, 笔直往南穿横路、穿教学楼间隙, 南接教学楼南侧路。
-    // 实验楼/宿舍南楼收窄东让、停车区/电话亭全在路东、栅栏在路西,
-    // 路面不被任何建筑/停车/车/亭/栏杆/宣传栏/路灯压住。
+    // 实验楼/宿舍南楼收窄东让、电话亭全在路东草地、栅栏在路西,
+    // 路面不被任何建筑/亭/栏杆/宣传栏/路灯压住。
     { id:'market-south-road', label:'小卖部主直路', kind:'road', x:1557, y:905, w:120, h:1235, vert:true },
     // 西侧支路(原西边直路保留为普通路): 花园东侧南北向, 南抵教学楼北墙
     { id:'west-lane-road', label:'西侧支路', kind:'road', x:1220, y:905, w:120, h:893, vert:true },
@@ -245,19 +245,9 @@
     { id:'gate-east-path', label:'东门小路', kind:'path', x:3440, y:795, w:60, h:125, vert:true },
     { id:'gate-ne-path', label:'东北门小路', kind:'path', x:3440, y:375, w:60, h:230, vert:true }
   ];
-  /* 停车区: 全部让到主直路(x1557-1677)东边以外 —— 北区(宿舍南/实验楼北)
-     西缘 x1690, 实验楼前两区夹实验楼门前路(x1927-2017)正门通道留空,
-     车位/停着的车不压主路; 大道东侧远东区扩宽补车位。 */
-  var PARKING_LOTS = [
-    { id:'lot-north', x:1690, y:1000, w:570, h:180, rows:[[1008,76],[1172,-76]], label:'停车区', labelX:1975, labelY:1098 },
-    { id:'lot-north-east', x:2535, y:1000, w:200, h:173, rows:[[1008,74],[1165,-74]] },
-    { id:'lot-front-west', x:1690, y:1435, w:210, h:130, rows:[[1445,108]], label:'停车区', labelX:1795, labelY:1500 },
-    { id:'lot-front-east', x:2045, y:1435, w:215, h:130, rows:[[1445,108]] },
-    { id:'lot-front-far-east', x:2535, y:1435, w:365, h:130, rows:[[1445,108]] }
-  ];
   // 宣传栏: 大道西侧教学楼北侧空地, 南移让开横路(原第一块压横路南缘)
   var NOTICE_BOARDS = [ { x:2268, y:1700 }, { x:2268, y:1760 }, { x:2268, y:1820 } ];
-  // 路灯: 沿大道/西侧长路/横路/南侧路路边草地, 不占路面/停车区/建筑(原长江坐标已弃)
+  // 路灯: 沿大道/西侧长路/横路/南侧路路边草地, 不占路面/建筑(原长江坐标已弃)
   var LAMPS = [ [2355,760],[2545,820],[2355,1240],[2545,1340],[2355,1900],[2545,1900],
                 [2355,2280],[2545,2320],[258,420],[258,760],[140,1240],[2900,1025],
                 [1000,1565],[2850,1565],[700,2040],[1500,2040],[2750,2040] ];
@@ -649,7 +639,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, LAB_FENCE:LAB_FENCE, PHONE_BOOTHS:PHONE_BOOTHS, ROADS:ROADS, PARKING_LOTS:PARKING_LOTS, NOTICE_BOARDS:NOTICE_BOARDS, LAMPS:LAMPS, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, LAB_FENCE:LAB_FENCE, PHONE_BOOTHS:PHONE_BOOTHS, ROADS:ROADS, NOTICE_BOARDS:NOTICE_BOARDS, LAMPS:LAMPS, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,
