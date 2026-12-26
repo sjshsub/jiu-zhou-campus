@@ -7,10 +7,10 @@ const WALL = { cx: 2280, cy: 2220, radius: 210 };
 const SPAWN = { x: 2450, y: 2310 }; // 东南门(南门)内出生（与 map-data.js 同步）
 const WORLD = { w: 3600, h: 3200, minY: -600 }; // 大操场北挪600, 世界北扩 (与 map-data.js 同步)
 /* 铁栅栏（与 map-data.js LAB_FENCE 同步快照）：实验楼西侧南北向一排
-   x1486-1494, 北接实验楼西头 y1188, 南延连到教学楼(teach-1)北墙 y1798;
-   本体 y1188-1460 与 y1660-1798 挡人; 门洞 y1460-1580 与横路
-   y1580-1660 栅栏门常开无碰撞 */
-const FENCE_SEGMENTS = [{ x:1486, y:1188, w:8, h:272 }, { x:1486, y:1660, w:8, h:138 }];
+   x1486-1494, 北接实验楼西头 y1188, 南延连到教学楼(teach-1)北墙 y1798,
+   整排一整条中间不断口; 本体 y1188-1708 全段挡人(原实验楼南/横路
+   门洞已封); 只留最下面门洞 y1708-1798 常开无碰撞 */
+const FENCE_SEGMENTS = [{ x:1486, y:1188, w:8, h:520 }];
 const fenceHits = (x, y, r) => FENCE_SEGMENTS.some(c => {
   const nx = Math.max(c.x, Math.min(x, c.x + c.w));
   const ny = Math.max(c.y, Math.min(y, c.y + c.h));
