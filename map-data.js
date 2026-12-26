@@ -189,6 +189,14 @@
     { id:'market-front', label:'小卖部门前路', kind:'road', x:1150, y:920, w:2350, h:80, vert:false },
     { id:'market-west-lane', label:'食堂北侧路', kind:'road', x:156, y:860, w:989, h:80, vert:false },
     { id:'market-apron', label:'小卖部门前空地', kind:'apron', x:1040, y:905, w:375, h:35, vert:false },
+    // 实验楼西侧南北路（用户 2026-12-26 红线: 这条路一直通着, 通小卖部眼镜店）:
+    // 北端接小卖部门前路(往西到店门口), 南穿宿舍南/实验楼北停车区切口,
+    // 贴实验楼西墙/花园东侧南下(中段收窄到楼墙以西, 不钻楼底/不压花丛),
+    // 穿常开栅栏门门洞(y1460-1580, 栅栏本体在路东侧仍挡人), 穿实验楼南
+    // 停车区切口, 南端接横路(东行接教学楼间支路)。全程一条通路。
+    { id:'lab-west-road-north', label:'实验楼西侧南北路', kind:'road', x:1440, y:920, w:90, h:268, vert:true },
+    { id:'lab-west-road-mid', label:'实验楼西侧南北路', kind:'road', x:1440, y:1188, w:60, h:225, vert:true },
+    { id:'lab-west-road-south', label:'实验楼西侧南北路', kind:'road', x:1440, y:1413, w:90, h:247, vert:true },
     // 横路: 西端止于水管排东侧(x166), 与西侧长路交叉连通, 东到育才街
     { id:'cross-road', label:'横路', kind:'road', x:166, y:1580, w:3334, h:80, vert:false },
     // 教学楼南侧横路: 西接西侧长路南端, 东到育才街, 各教学楼门前空地接它
@@ -228,11 +236,13 @@
     { id:'gate-ne-path', label:'东北门小路', kind:'path', x:3440, y:375, w:60, h:230, vert:true }
   ];
   /* 停车区: 让开小卖部门前路 —— 北区(宿舍南/实验楼北)北缘退到门前路南缘 y1000,
-     车位排数不变(上下两排, 只是车位进深略收); 实验楼前一排不变, 正门通道留空 */
+     车位排数不变(上下两排, 只是车位进深略收); 实验楼前一排不变, 正门通道留空。
+     实验楼西侧南北路(x1440-1530)经过处切开: 北区/实验楼南西区西缘退到 x1530,
+     车位/停着的车不压路(北区车位排数不变, 南西区少一个车位)。 */
   var PARKING_LOTS = [
-    { id:'lot-north', x:1500, y:1000, w:760, h:180, rows:[[1008,76],[1172,-76]], label:'停车区', labelX:1880, labelY:1098 },
+    { id:'lot-north', x:1530, y:1000, w:730, h:180, rows:[[1008,76],[1172,-76]], label:'停车区', labelX:1880, labelY:1098 },
     { id:'lot-north-east', x:2535, y:1000, w:200, h:173, rows:[[1008,74],[1165,-74]] },
-    { id:'lot-front-west', x:1500, y:1435, w:285, h:130, rows:[[1445,108]], label:'停车区', labelX:1640, labelY:1500 },
+    { id:'lot-front-west', x:1530, y:1435, w:255, h:130, rows:[[1445,108]], label:'停车区', labelX:1660, labelY:1500 },
     { id:'lot-front-east', x:1975, y:1435, w:285, h:130, rows:[[1445,108]] },
     { id:'lot-front-far-east', x:2535, y:1435, w:120, h:130, rows:[[1445,108]] }
   ];
