@@ -37,19 +37,19 @@
   var BUILDINGS = [
     // 北上标注图对齐: 北宿舍/小操场/小卖部, 东初中部宿舍/东门/育才街,
     // 中实验/综合/花园, 西食堂/打水, 南教学楼x3/厕所/东南门/车棚
-    building({ id:'dorm-a', label:'宿舍（北楼）', cx:2300, cy:280, w:900, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
-    building({ id:'dorm-b', label:'宿舍（南楼）', cx:2300, cy:820, w:900, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
-    building({ id:'market', label:'小卖部', cx:1650, cy:820, w:270, h:170, floors:1, roof:'#1f8a80', facade:'#f3e6cf' }),
+    building({ id:'dorm-a', label:'宿舍（北楼）', cx:1850, cy:280, w:820, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
+    building({ id:'dorm-b', label:'宿舍（南楼）', cx:1850, cy:820, w:820, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
+    building({ id:'market', label:'小卖部', cx:1280, cy:820, w:270, h:170, floors:1, roof:'#1f8a80', facade:'#f3e6cf' }),
     building({ id:'junior-dorm', label:'初中部宿舍', cx:3130, cy:820, w:520, h:200, floors:5, roof:'#e58aa5', facade:'#f2c94c', style:'yellow' }),
     building({ id:'gate-ne', label:'东北门', cx:3480, cy:280, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'gate-east', label:'东门', cx:3480, cy:700, w:120, h:190, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'canteen', label:'食堂', cx:700, cy:1150, w:900, h:420, floors:2, roof:'#3f6fb5', facade:'#f6d365', style:'yellow' }),
     building({ id:'water-pipes', label:'打水水管处', cx:150, cy:1150, w:110, h:420, floors:1, roof:'#3d8fa8', facade:'#eef4f2' }),
-    building({ id:'lab', label:'实验楼', cx:2150, cy:1300, w:760, h:225, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
+    building({ id:'lab', label:'实验楼', cx:1880, cy:1300, w:760, h:225, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'main', label:'综合楼', cx:3050, cy:1300, w:760, h:245, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
     building({ id:'teach-junior', label:'初中部教学楼', cx:600, cy:1900, w:700, h:205, floors:5, roof:'#3f6fb5', facade:'#f2c94c', style:'yellow' }),
-    building({ id:'teach-1', label:'教学楼', cx:1350, cy:1900, w:650, h:205, floors:4, roof:'#e58aa5', facade:'#f4b183', style:'peach' }),
-    building({ id:'teach-2', label:'教学楼', cx:2150, cy:1900, w:650, h:205, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
+    building({ id:'teach-1', label:'教学楼', cx:1275, cy:1900, w:600, h:205, floors:4, roof:'#e58aa5', facade:'#f4b183', style:'peach' }),
+    building({ id:'teach-2', label:'教学楼', cx:1960, cy:1900, w:600, h:205, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'teach-3', label:'教学楼', cx:2950, cy:1900, w:650, h:205, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
     building({ id:'wc-south', label:'男厕 女厕', cx:1500, cy:2380, w:620, h:110, floors:1, roof:'#8b97a5', facade:'#eef0ea' }),
     // 南门(东南门)向北进: 左手(西)器材室小屋, 右手(东)门岗警卫室
@@ -108,7 +108,12 @@
   MEMORIAL_WALL.x = MEMORIAL_WALL.cx - MEMORIAL_WALL.w / 2;
   MEMORIAL_WALL.y = MEMORIAL_WALL.baseY - MEMORIAL_WALL.h;
   // 东侧篮球场区：位置按 SCALE，场地宽 x1.2、高 x1.3
-  var COURTS = { x: 1900, y: 430, w: 1000, h: 250 }; // 小操场(南北两宿舍之间)
+  var COURTS = { x: 1440, y: 430, w: 820, h: 250 }; // 小操场(南北两宿舍之间, 与宿舍同宽对齐, 东缘2260在大道路西)
+  // 正方形花坛（卫星图「花园」: 食堂东、实验楼西）260x260, 四周留通道绕行, 整坛碰撞
+  var GARDEN = { id:'garden', label:'花园', x:1195, y:1120, w:260, h:260 };
+  GARDEN.cx = GARDEN.x + GARDEN.w / 2; GARDEN.cy = GARDEN.y + GARDEN.h / 2;
+  // 南北大道（东南门正对, 向北到小操场南）: 西侧建筑东缘须 < AVENUE.x
+  var AVENUE = { x:2380, y:680, w:140, h:1740 };
 
   /* ---------- 互动运动区 ----------
      乒乓球桌：中部老师宿舍（teacher-mid）北侧空地，12 张浅灰石质球台
@@ -202,7 +207,8 @@
   }
 
   // 大门石柱 + 雕像基座 + 乒乓球台 + 绿化带 + 铁栅栏碰撞（小矩形，玩家可绕行）
-  var EXTRA_COLLIDERS = [].concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
+  var EXTRA_COLLIDERS = [{ x:GARDEN.x, y:GARDEN.y, w:GARDEN.w, h:GARDEN.h }] // 正方形花坛碰撞
+   .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
    .concat(GREENBELT.segments)
    .concat(FENCE.segments)
    .concat(PHONE_WALLS.map(function (w) { return { x:w.x, y:w.y, w:w.w, h:w.h }; }))
@@ -441,7 +447,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,

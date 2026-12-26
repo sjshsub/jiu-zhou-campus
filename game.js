@@ -1175,7 +1175,7 @@ function drawGate(g) {
   g.quadraticCurveTo(gx+38,gy-386+wv,gx+66,gy-392+wv*1.5);
   g.quadraticCurveTo(gx+38,gy-372+wv,gx+3,gy-364); g.closePath(); g.fill();
   g.fillStyle='#ffd23f'; g.beginPath(); g.arc(gx+16,gy-382+wv*.3,4.4,0,7); g.fill();
-  label(g,'东门 · 育才街',3340,980); label(g,'花园',1400,1250); label(g,'小操场',2400,405);
+  label(g,'东门 · 育才街',3340,980); label(g,'小操场',1850,405);
 }
 
 function drawGround(g, cam) {
@@ -1246,14 +1246,14 @@ function drawGround(g, cam) {
       });
     };
     // 宿舍(dorm-b 南缘 y920)与实验楼(北缘 y1188)中间: 上下两排车位+中间通道
-    lot(1780,945,585,220,[[955,92],[1155,-92]]);
+    lot(1500,945,760,220,[[955,92],[1155,-92]]);
     lot(2535,945,200,220,[[955,92],[1155,-92]]);
-    // 实验楼前面(南缘 y1413 以南): 一排车位, 正门(x2150)前留通道
-    lot(1780,1435,285,130,[[1445,108]]);
-    lot(2240,1435,125,130,[[1445,108]]);
+    // 实验楼前面(南缘 y1413 以南): 一排车位, 正门(x1880)前留通道
+    lot(1500,1435,285,130,[[1445,108]]);
+    lot(1975,1435,285,130,[[1445,108]]);
     lot(2535,1435,120,130,[[1445,108]]);
-    label(g,'停车区',2070,1082);
-    label(g,'停车区',1920,1500);
+    label(g,'停车区',1880,1082);
+    label(g,'停车区',1640,1500);
   })();
   // 大道左边(西侧)一排宣传栏: 棕红框+白纸面+红标题条, 沿大道西侧教学楼北侧空地
   for(let i=0;i<3;i++){ const bx=2268,by=1625+i*52;
@@ -1268,7 +1268,25 @@ function drawGround(g, cam) {
   g.fillStyle='#8f979e'; g.fillRect(3500,0,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
-  gradRect(g, 1150, 1050, 500, 400, '#7fbc63', '#6cab52'); // 花园空地
+  // 正方形花坛（卫星图花园: 食堂东/实验楼西）: 石台沿+绿植+彩花+十字小路+中心小树
+  (()=>{ const gd=M.GARDEN;
+    g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(gd.x+6,gd.y+8,gd.w,gd.h);
+    gradRect(g,gd.x,gd.y,gd.w,gd.h,'#b8b0a0','#9d9688');              // 石砌台沿
+    gradRect(g,gd.x+14,gd.y+14,gd.w-28,gd.h-28,'#4e8f3e','#3c7430'); // 绿植底
+    g.fillStyle='#d8cdb2';                                            // 十字小路
+    g.fillRect(gd.cx-13,gd.y+14,26,gd.h-28); g.fillRect(gd.x+14,gd.cy-13,gd.w-28,26);
+    const cols=['#e85d75','#f2c94c','#ffffff','#c77bb5','#f08a3c'];
+    for(let i=0;i<130;i++){ const fx=gd.x+24+((i*67)%(gd.w-48)), fy=gd.y+24+((i*97)%(gd.h-48));
+      if(Math.abs(fx-gd.cx)<20||Math.abs(fy-gd.cy)<20) continue;      // 避开十字路
+      g.fillStyle=i%3?'#5da653':'#6fbb5c'; g.beginPath(); g.arc(fx,fy,7,0,7); g.fill();
+      g.fillStyle=cols[i%cols.length]; g.beginPath(); g.arc(fx,fy,3.4,0,7); g.fill();
+      g.fillStyle='#fff3b0'; g.beginPath(); g.arc(fx,fy,1.4,0,7); g.fill(); }
+    g.fillStyle='#6b4a2f'; g.fillRect(gd.cx-5,gd.cy-6,10,22);         // 中心小树
+    g.fillStyle='#3f7d33'; g.beginPath(); g.arc(gd.cx,gd.cy-26,30,0,7); g.fill();
+    g.fillStyle='#4e9440'; g.beginPath(); g.arc(gd.cx-16,gd.cy-14,20,0,7); g.arc(gd.cx+17,gd.cy-15,19,0,7); g.fill();
+    g.strokeStyle='#8a8272'; g.lineWidth=3; g.strokeRect(gd.x+1.5,gd.y+1.5,gd.w-3,gd.h-3);
+    label(g,'花园',gd.cx,gd.y-18);
+  })();
   g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 2; g.beginPath();
     // 大门口斑马线
   g.fillStyle = 'rgba(255,255,255,.8)';
@@ -2369,8 +2387,12 @@ function drawMinimap() {
   const mmg = mm.createLinearGradient(0, 0, 0, 180);
   mmg.addColorStop(0, '#578c4c'); mmg.addColorStop(1, '#406e3a');
   mm.fillStyle = mmg; mm.fillRect(0, 0, 132, 180);
-  mm.fillStyle = 'rgba(230,220,190,.8)';                   // 中轴大道
-  mm.fillRect(1100 * M.SCALE * sx - 2.4, 1060 * M.SCALE * sy, 4.8, 1900 * M.SCALE * sy);
+  mm.fillStyle = 'rgba(230,220,190,.85)';                  // 南北大道(东南门正对)
+  mm.fillRect(M.AVENUE.x * sx, M.AVENUE.y * sy, Math.max(2, M.AVENUE.w * sx), M.AVENUE.h * sy);
+  mm.fillStyle = '#b85c43';                                // 小操场/篮球场
+  mm.fillRect(M.COURTS.x * sx, M.COURTS.y * sy, M.COURTS.w * sx, M.COURTS.h * sy);
+  mm.fillStyle = '#4e9440';                                // 正方形花坛
+  mm.fillRect(M.GARDEN.x * sx, M.GARDEN.y * sy, Math.max(2, M.GARDEN.w * sx), Math.max(2, M.GARDEN.h * sy));
   mm.fillStyle = 'rgba(255,255,255,.85)';                  // 北标记
   mm.font = 'bold 10px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
   mm.fillText('N↑', 118, 10);
