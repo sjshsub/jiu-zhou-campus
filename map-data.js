@@ -13,7 +13,9 @@
   var SCALE = 1;        // 位置坐标缩放（世界 2200x3000 -> 3190x4350）
   var BUILD_SCALE = 1;  // 建筑占地缩放（只略放大，间距靠位置拉开）
   function px(v) { return Math.round(v * SCALE); }
-  var WORLD = { w: 3600, h: 2600 }; // 北上: 东西向校园, 东门/育才街在东
+  // 北上: 东西向校园, 东门/育才街在东。2026-12-26 大操场北挪600:
+  // 世界向北扩600 (y范围 minY=-600..2600, h为总高3200), 其余建筑坐标不变
+  var WORLD = { w: 3600, h: 3200, minY: -600 };
   var SPAWN = { x: 2450, y: 2310 }; // 东南门(南门)内出生, 向北进校
   // 留言墙（东南门西北侧），玩家中心距墙中心 <= radius 才可留言（服务端校验）
   var WALL = { w: 220, h: 70, radius: 210 };
@@ -90,10 +92,10 @@
   FRUIT_STALLS.cy = FRUIT_STALLS.y + FRUIT_STALLS.h / 2;
 
   // 操场椭圆：中心按 SCALE 拉开，半径放大 1.25 倍（跑道更宽敞）
-  var TRACK = { cx: 450, cy: 420, rx: 330, ry: 380 }; // 校外西北大操场跑道
-  // 大操场小门+小过道：食堂西北小门，向西沿北侧小过道直达大操场东缘
-  var TRACK_GATE = { x: 450, y: 830, label:'去大操场小门' };
-  var TRACK_PATH = { x: 422, y: 800, w: 56, h: 140 };
+  var TRACK = { cx: 450, cy: -180, rx: 330, ry: 380 }; // 西北大操场跑道(2026-12-26 北挪600, 原cy420, 形状大小不变, y-560..200)
+  // 大操场小门+小过道：操场南入口小门, 过道南接西侧长路北端东折段
+  var TRACK_GATE = { x: 450, y: 230, label:'去大操场小门' };
+  var TRACK_PATH = { x: 422, y: 200, w: 56, h: 140 };
   /* 操场升旗台（用户站位：足球场南边线与南侧跑道之间、中线正南）：
      台座 x1394-1564、y1000-1048，北距足球场南线 27px，南距跑道面
      (草坪南缘 y1066) 18px，整座不占跑道、跑道通行不受影响；
@@ -123,6 +125,15 @@
   [1435, 1490, 1545, 1725, 1780, 1835, 1890, 1945].forEach(function (py) {
     WATER_PIPES.pipes.push({ x:112, y:py });
   });
+  /* 西侧长路（用户 2026-12-26: 西边一条长路往北延伸, 大操场北挪600后通到操场）:
+     南北向主段贴食堂/初中部教学楼西侧、水管排东侧 (x156-246, 宽90),
+     南端到水管排南端/初中部教学楼南一带 (y1975), 穿横路(y1580-1660)连通,
+     往北直通挪后操场南边; 北端折向东 (y250-340, 操场南缘200以南),
+     接到去大操场小门/TRACK_PATH (x422-478,y200-340), 路面连续进操场。
+     不压食堂(x250起)/水管(x84-150)/花坛, 其余建筑不动。 */
+  var WEST_ROAD = { id:'west-road', label:'西侧长路', x:156, y:250, w:90, h:1725,
+    segments:[{ x:156, y:250, w:90, h:1725, vert:true },      // 南北主段 y250-1975
+              { x:156, y:250, w:322, h:90, vert:false }] };   // 北端东折段 x156-478, 接操场小门过道
 
   /* ---------- 互动运动区 ----------
      乒乓球桌：中部老师宿舍（teacher-mid）北侧空地，12 张浅灰石质球台
@@ -243,8 +254,8 @@
   // 圆（玩家）与矩形碰撞，r 为玩家半径；围墙内缩随 SCALE 放大
   var INSET = 56;
   function hits(x, y, r) {
-    if (x < INSET + r || x > WORLD.w - INSET - r || y < INSET + r) return true;
-    if (y > WORLD.h - INSET - r) return true;
+    if (x < INSET + r || x > WORLD.w - INSET - r || y < WORLD.minY + INSET + r) return true;
+    if (y > WORLD.minY + WORLD.h - INSET - r) return true;
     var cs = colliders();
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i];
@@ -458,7 +469,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,

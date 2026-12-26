@@ -5,7 +5,7 @@
    前端 public/ 原样复用，config.js 的 wsUrl 留空（同源）。 */
 const WALL = { cx: 2280, cy: 2220, radius: 210 };
 const SPAWN = { x: 2450, y: 2310 }; // 东南门(南门)内出生（与 map-data.js 同步）
-const WORLD = { w: 3600, h: 2600 };
+const WORLD = { w: 3600, h: 3200, minY: -600 }; // 大操场北挪600, 世界北扩 (与 map-data.js 同步)
 /* 铁栅栏（与 public/map-data.js FENCE 同步快照）：两道平行东西向栅栏 +
    东端封口的长条封闭带，西端接西墙，无开口（北道y=1696在厕所南边、
    厕所在栅栏带外，南道y=1886，间距190） */
@@ -601,7 +601,7 @@ export class CampusRoom {
         // 点击时坐标：位置同步约5Hz，服务端记录可能滞后一步；坐标合理（速度范围内）就先采纳再判定
         const jx = Number(m.x), jy = Number(m.y);
         if (isFinite(jx) && isFinite(jy) && !fenceHits(jx, jy, 14) &&
-            jx > 70 && jx < WORLD.w - 70 && jy > 70 && jy < WORLD.h - 38) {
+            jx > 70 && jx < WORLD.w - 70 && jy > WORLD.minY + 70 && jy < WORLD.minY + WORLD.h - 38) {
           const dtJ = Math.max((Date.now() - me.lastPosAt) / 1000, .05);
           if (Math.hypot(jx - me.x, jy - me.y) <= this.maxSpeedFor(me) * dtJ + 120) {
             me.x = jx; me.y = jy; me.lastPosAt = Date.now();
@@ -685,7 +685,7 @@ export class CampusRoom {
           const x = Number(m.x), y = Number(m.y);
           this.actLeave(me, true);
           if (z && isFinite(x) && isFinite(y) && !fenceHits(x, y, 14) &&
-              x > 70 && x < WORLD.w - 70 && y > 70 && y < WORLD.h - 38 &&
+              x > 70 && x < WORLD.w - 70 && y > WORLD.minY + 70 && y < WORLD.minY + WORLD.h - 38 &&
               Math.hypot(x - z.cx, y - z.cy) < 520) { me.x = x; me.y = y; }
           me.moving = false; me.lastPosAt = Date.now();
           send({ type: 'activity_left', x: Math.round(me.x), y: Math.round(me.y) });
@@ -728,7 +728,7 @@ export class CampusRoom {
         }
         const now = Date.now(), dt = Math.max((now - me.lastPosAt) / 1000, .05);
         if (Math.hypot(x - me.x, y - me.y) > this.maxSpeedFor(me) * dt + 40 || fenceHits(x, y, 14) ||
-            x < 70 || x > WORLD.w - 70 || y < 70 || y > WORLD.h - 38) {
+            x < 70 || x > WORLD.w - 70 || y < WORLD.minY + 70 || y > WORLD.minY + WORLD.h - 38) {
           return send({ type: 'correction', x: Math.round(me.x), y: Math.round(me.y) });
         }
         me.x = x; me.y = y; me.lastPosAt = now;

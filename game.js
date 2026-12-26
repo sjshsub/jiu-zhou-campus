@@ -1210,10 +1210,10 @@ function drawWaterPipe(g, p) {
   [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
 }
 function drawGround(g, cam) {
-  const x0 = Math.max(0, cam.x - 60), y0 = Math.max(0, cam.y - 60);
+  const x0 = Math.max(0, cam.x - 60), y0 = Math.max(M.WORLD.minY, cam.y - 60);
   const x1 = Math.min(M.WORLD.w, cam.x + VW / cam.zoom + 60);
-  const y1 = Math.min(M.WORLD.h, cam.y + VH / cam.zoom + 60);
-  gradRect(g, 0, 0, M.WORLD.w, M.WORLD.h, '#71b25a', '#5f9c4a');        // 草坪底色渐变
+  const y1 = Math.min(M.WORLD.minY + M.WORLD.h, cam.y + VH / cam.zoom + 60);
+  gradRect(g, 0, M.WORLD.minY, M.WORLD.w, M.WORLD.h, '#71b25a', '#5f9c4a');        // 草坪底色渐变
   const T = 92;
   for (let tx = Math.floor(x0 / T); tx * T < x1; tx++)
     for (let ty = Math.floor(y0 / T); ty * T < y1; ty++) {
@@ -1235,6 +1235,8 @@ function drawGround(g, cam) {
   road(200, 960, 3300, 80, false);
   road(200, 1580, 3300, 80, false);
   road(1550, 200, 90, 2200, true);
+  // 西侧长路: 沿西墙/食堂西侧南北向, 北端折向东接大操场小门过道, 南穿横路
+  M.WEST_ROAD.segments.forEach(sg => road(sg.x, sg.y, sg.w, sg.h, sg.vert));
   // 一进大门水泥大道(照片): 灰水泥板+伸缩缝+ faint 黄中线, 正对东南门向北
   (()=>{ const rx=2380,ry=680,rw=140,rh=1740;
     g.fillStyle='#9a9a94'; g.fillRect(rx-6,ry,rw+12,rh);
@@ -1296,7 +1298,7 @@ function drawGround(g, cam) {
     for(let ln=0;ln<3;ln++) g.fillRect(bx+13,by+18+ln*7,78-ln*14,3);
     g.fillStyle='#54371f'; g.fillRect(bx+8,by+44,7,14); g.fillRect(bx+89,by+44,7,14);
   }
-  g.fillStyle='#8f979e'; g.fillRect(3500,0,100,M.WORLD.h);
+  g.fillStyle='#8f979e'; g.fillRect(3500,M.WORLD.minY,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
   // 正方形花坛（卫星图花园: 食堂东/实验楼西）: 石台沿+绿植+彩花+十字小路+中心小树
@@ -1493,17 +1495,18 @@ function drawGround(g, cam) {
   fenceRun(fc.x2, fc.yNorth, fc.x2, fc.ySouth); // 东端封口
   // 围墙
   const inset = Math.round(50 * M.SCALE);
+  const wallTop = M.WORLD.minY + inset, wallBot = M.WORLD.minY + M.WORLD.h - inset;
   g.strokeStyle = 'rgba(24,36,24,.25)'; g.lineWidth = 15;  // 围墙影
-  g.strokeRect(inset + 5, inset + 7, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
+  g.strokeRect(inset + 5, wallTop + 7, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
   g.strokeStyle = '#a89a7c'; g.lineWidth = 12;
-  g.strokeRect(inset, inset, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
+  g.strokeRect(inset, wallTop, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
   g.strokeStyle = '#c9bc9c'; g.lineWidth = 4;              // 墙顶压顶受光
-  g.strokeRect(inset, inset, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
+  g.strokeRect(inset, wallTop, M.WORLD.w - inset * 2, M.WORLD.h - inset * 2);
   g.fillStyle = '#8f8168';                                 // 墙垛（视口内）
   for (let x = Math.max(inset, Math.floor(x0 / 290) * 290); x < Math.min(M.WORLD.w - inset, x1); x += 290) {
-    g.fillRect(x - 10, inset - 10, 20, 20); g.fillRect(x - 10, M.WORLD.h - inset - 10, 20, 20);
+    g.fillRect(x - 10, wallTop - 10, 20, 20); g.fillRect(x - 10, wallBot - 10, 20, 20);
   }
-  for (let y = Math.max(inset, Math.floor(y0 / 290) * 290); y < Math.min(M.WORLD.h - inset, y1); y += 290) {
+  for (let y = Math.max(wallTop, Math.floor(y0 / 290) * 290); y < Math.min(wallBot, y1); y += 290) {
     g.fillRect(inset - 10, y - 10, 20, 20); g.fillRect(M.WORLD.w - inset - 10, y - 10, 20, 20);
   }
   // 树影留在地面层；树干+树冠在深度排序层绘制（drawTree），
@@ -2438,8 +2441,12 @@ function drawMinimap() {
   const mmg = mm.createLinearGradient(0, 0, 0, 180);
   mmg.addColorStop(0, '#578c4c'); mmg.addColorStop(1, '#406e3a');
   mm.fillStyle = mmg; mm.fillRect(0, 0, 132, 180);
+  const oy = -M.WORLD.minY * sy;                            // 世界北扩600: 小地图整体下移对齐
+  mm.save(); mm.translate(0, oy);
   mm.fillStyle = 'rgba(230,220,190,.85)';                  // 南北大道(东南门正对)
   mm.fillRect(M.AVENUE.x * sx, M.AVENUE.y * sy, Math.max(2, M.AVENUE.w * sx), M.AVENUE.h * sy);
+  M.WEST_ROAD.segments.forEach(sg =>                       // 西侧长路(北通大操场)
+    mm.fillRect(sg.x * sx, sg.y * sy, Math.max(2, sg.w * sx), Math.max(2, sg.h * sy)));
   mm.fillStyle = '#b85c43';                                // 小操场/篮球场
   mm.fillRect(M.COURTS.x * sx, M.COURTS.y * sy, M.COURTS.w * sx, M.COURTS.h * sy);
   mm.fillStyle = '#4fa8c4';                                // 打水水管排(贴西墙细长条, 非房子)
@@ -2449,7 +2456,7 @@ function drawMinimap() {
   mm.fillRect(M.GARDEN.x * sx, M.GARDEN.y * sy, Math.max(2, M.GARDEN.w * sx), Math.max(2, M.GARDEN.h * sy));
   mm.fillStyle = 'rgba(255,255,255,.85)';                  // 北标记
   mm.font = 'bold 10px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
-  mm.fillText('N↑', 118, 10);
+  mm.fillText('N↑', 118, 10 - oy);
   mm.strokeStyle = '#b23a2a'; mm.lineWidth = 5;
   mm.beginPath(); mm.ellipse(M.TRACK.cx * sx, M.TRACK.cy * sy, M.TRACK.rx * sx, M.TRACK.ry * sy, 0, 0, 7); mm.stroke();
   M.BUILDINGS.forEach(b => {
@@ -2503,7 +2510,7 @@ function drawMinimap() {
     mm.fillStyle = 'rgba(255,255,255,.92)'; mm.font = 'bold 9px sans-serif';
     mm.textAlign = 'left'; mm.textBaseline = 'middle';
     const nextIn = hideRadar.at ? Math.max(0, Math.ceil((hideRadar.at + 10000 - Date.now()) / 1000)) : 0;
-    mm.fillText('📡' + nextIn + 's', 3, 9);
+    mm.fillText('📡' + nextIn + 's', 3, 9 - oy);
   }
   if (hideState && hideState.phase === 'lobby') { // 发起人位置标记，方便走过去加入
     const h = hideHostPos();
@@ -2517,6 +2524,7 @@ function drawMinimap() {
   mm.fillStyle = '#fff'; mm.strokeStyle = '#c0392b'; mm.lineWidth = 2;
   mm.beginPath(); mm.arc((selfEnt ? selfEnt.doorX : me.x) * sx,
     (selfEnt ? selfEnt.doorY : me.y) * sy, 4, 0, 7); mm.fill(); mm.stroke();
+  mm.restore();
 }
 
 /* ---------- 互动运动：乒乓球 / 篮球 / 羽毛球 ----------
@@ -4009,13 +4017,14 @@ function frame(now) {
   // 拍照打卡自动构图：镜头拉远并对准地标中心，人物站在地面标记处入镜
   const composing = photoCompose && !layout ? photoCompose.spot : null;
   if (composing) zoom = Math.max(.4, Math.min(.92, Math.min(VW, VH) / (composing.frameW || 760)));
+  const worldMinY = layout ? 0 : M.WORLD.minY;
   const cam = { zoom,
     x: Math.max(0, Math.min(worldW - VW / zoom,
       (composing ? composing.focusX : me.x) - VW / zoom / 2)),
-    y: Math.max(0, Math.min(worldH - VH / zoom,
+    y: Math.max(worldMinY, Math.min(worldMinY + worldH - VH / zoom,
       (composing ? composing.focusY : me.y) - VH / zoom / 2)) };
   if (VW / zoom >= worldW) cam.x = (worldW - VW / zoom) / 2;
-  if (VH / zoom >= worldH) cam.y = (worldH - VH / zoom) / 2;
+  if (VH / zoom >= worldH) cam.y = worldMinY + (worldH - VH / zoom) / 2;
   lastCam = cam;
   // 昼夜阶段（深州真实日出日落）：先算好，建筑窗户亮灯/室内窗色要用
   const wxMins = shanghaiMin();
@@ -4393,6 +4402,9 @@ function renderOnline() {
   const list = $('online-list'); list.innerHTML = '';
   const where = p => {
     if (!p.scene || p.scene === 'outdoor') {
+      const tr = M.TRACK;         // 在大操场内: 显示大操场
+      if (p.x != null && ((p.x - tr.cx) / tr.rx) ** 2 + ((p.y - tr.cy) / tr.ry) ** 2 <= 1)
+        return '大操场';
       const wp = M.WATER_PIPES;   // 在西墙水管排边: 显示打水水管处
       if (p.x != null && p.x < wp.x + wp.w + 110 &&
           wp.segments.some(sg => p.y > sg.y - 60 && p.y < sg.y + sg.h + 60))
