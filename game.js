@@ -590,9 +590,11 @@ function drawBuilding(g, b) {
       g.beginPath(); g.ellipse(cx, cy - 2, 27, 9, 0, 0, 7); g.fill();
     });
   }
-  // 门：门框 + 双开门扇 + 门楣雨棚 + 台阶（厕所走男女双门）
-  if (b.id.indexOf('wc-') !== 0) {
-    const dx = b.x + b.w / 2;
+  // 门：门框 + 双开门扇 + 门楣雨棚 + 台阶（厕所走男女双门；
+  // 宿舍楼都是两个门: 南立面1/4、3/4处各一, 中间无门恢复窗墙）
+  const isDormBld = b.id === 'dorm-a' || b.id === 'dorm-b' || b.id === 'junior-dorm';
+  const doorXs = isDormBld ? [b.x + b.w * 0.25, b.x + b.w * 0.75] : [b.x + b.w / 2];
+  if (b.id.indexOf('wc-') !== 0) for (const dx of doorXs) {
     g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(dx - 34, b.y + b.h - 3, 68, 6);
     g.fillStyle = '#d8d2c2'; g.fillRect(dx - 30, b.y + b.h - 8, 60, 8);         // 台阶
     g.fillStyle = '#c4bca6'; g.fillRect(dx - 24, b.y + b.h - 14, 48, 7);

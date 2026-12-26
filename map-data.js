@@ -223,7 +223,8 @@
     { id:'canteen-path', label:'食堂门前路', kind:'path', x:535, y:1360, w:90, h:220, vert:true },
     { id:'lab-path', label:'实验楼门前路', kind:'path', x:1927, y:1413, w:90, h:167, vert:true },
     { id:'main-path', label:'综合楼门前路', kind:'path', x:3005, y:1423, w:90, h:157, vert:true },
-    { id:'dorm-a-apron', label:'宿舍北楼门前空地', kind:'apron', x:1805, y:380, w:90, h:50, vert:true },
+    { id:'dorm-a-west-apron', label:'宿舍北楼西门前空地', kind:'apron', x:1600, y:380, w:90, h:50, vert:true },
+    { id:'dorm-a-east-apron', label:'宿舍北楼东门前空地', kind:'apron', x:2010, y:380, w:90, h:50, vert:true },
     { id:'teach-junior-apron', label:'初中部教学楼门前空地', kind:'apron', x:555, y:2003, w:90, h:57, vert:true },
     { id:'teach-1-apron', label:'教学楼门前空地', kind:'apron', x:1215, y:2003, w:90, h:57, vert:true },
     { id:'teach-2-apron', label:'教学楼门前空地', kind:'apron', x:1930, y:2003, w:90, h:57, vert:true },
@@ -578,7 +579,7 @@
       canteen:'canteen', market:'market', lab:'lab', main:'hall',
       'sports-equip':'sports', 'guard-room':'guard', clinic:'clinic' }[id] || null;
   }
-  // 可进入建筑的门（南侧中部；连通长楼两段各一扇，场景独立）
+  // 可进入建筑的门（南侧；宿舍楼左右双门进同一室内，其余南侧中部单门）
   var ENTRANCES = [];
   BUILDINGS.forEach(function (b) {
     if (b.special === 'stone' || b.special === 'flagstage' || b.special === 'wall') return;
@@ -592,6 +593,17 @@
     }
     var type = interiorTypeOf(b.id);
     if (!type) return;
+    if (type === 'dorm8') {
+      // 宿舍楼都是两个门(用户2026-12-26红圈): 南立面约1/4、3/4处各一门,
+      // 中间原单门去掉; 两门 scene 同为建筑id, 进同一宿舍室内,
+      // 出口按进入时站位(returnX/Y)回到所用门前
+      [0.25, 0.75].forEach(function (fx, i) {
+        ENTRANCES.push({ id:b.id + (i ? '-east' : '-west'), building:b.id, scene:b.id,
+          label:b.label, type:type,
+          doorX: Math.round(b.x + b.w * fx), doorY: b.y + b.h });
+      });
+      return;
+    }
     if (b.id === 'clinic') {
       // L形医务室门在长条主体南立面西段, 朝门前走廊(通西侧小路/大道/东南门)
       ENTRANCES.push({ id:b.id, building:b.id, label:'医务室', type:type, doorX:3100, doorY:2330 });
@@ -602,7 +614,7 @@
       doorX: Math.round(b.x + b.w / 2), doorY: b.y + b.h });
   });
   function entranceById(id) {
-    for (var i = 0; i < ENTRANCES.length; i++) if (ENTRANCES[i].id === id) return ENTRANCES[i];
+    for (var i = 0; i < ENTRANCES.length; i++) if (ENTRANCES[i].id === id || ENTRANCES[i].scene === id) return ENTRANCES[i];
     return null;
   }
   // 室内碰撞：墙内缩 + 家具矩形（collide:false 的装饰除外）
