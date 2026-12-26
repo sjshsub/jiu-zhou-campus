@@ -1436,21 +1436,13 @@ function drawGround(g, cam) {
   g.fillStyle='#8f979e'; g.fillRect(3500,M.WORLD.minY,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
-  // 大花园（卫星图标红一大块, 整块在西侧支路西侧不压路）: 石台沿+四块花丛+十字小路+树+长椅
+  // 大花园（红框扩园, 里面没有道）: 石台沿+六块花丛+树+长椅, 东缘贴主直路西缘
   (()=>{ const gd=M.GARDEN;
     g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(gd.x+6,gd.y+8,gd.w-6,gd.h); // 影不溢到东边直路
     gradRect(g,gd.x,gd.y,gd.w,gd.h,'#b8b0a0','#9d9688');              // 石砌台沿
     gradRect(g,gd.x+10,gd.y+10,gd.w-20,gd.h-20,'#57a047','#437f36'); // 园内绿地底
-    // 十字小路(可穿行): 素面铺装, 北接小卖部门前路、南接横路、东西通两侧通道
-    [gd.pathV, gd.pathH].forEach(p=>{
-      gradRect(g,p.x,p.y,p.w,p.h,'#e2d6b8','#d2c29e');
-      g.strokeStyle='rgba(160,145,110,.4)'; g.lineWidth=2; g.beginPath();
-      for(let x=p.x+28;x<p.x+p.w;x+=28){ g.moveTo(x,p.y+2); g.lineTo(x,p.y+p.h-2); }
-      for(let y=p.y+28;y<p.y+p.h;y+=28){ g.moveTo(p.x+2,y); g.lineTo(p.x+p.w-2,y); }
-      g.stroke();
-      g.strokeStyle='#8a8272'; g.lineWidth=3; g.strokeRect(p.x+1.5,p.y+1.5,p.w-3,p.h-3);
-    });
-    // 四块花丛: 深绿底+彩花(确定性散布, 只在花丛内)
+    // 园内无铺装道: 花丛间只留草地间隙
+    // 六块花丛: 深绿底+彩花(确定性散布, 只在花丛内)
     const cols=['#e85d75','#f2c94c','#ffffff','#c77bb5','#f08a3c'];
     gd.beds.forEach((bd,bi)=>{
       gradRect(g,bd.x,bd.y,bd.w,bd.h,'#4e8f3e','#3c7430');
@@ -1460,7 +1452,7 @@ function drawGround(g, cam) {
         g.fillStyle=cols[(i+bi)%cols.length]; g.beginPath(); g.arc(fx,fy,3.4,0,7); g.fill();
         g.fillStyle='#fff3b0'; g.beginPath(); g.arc(fx,fy,1.4,0,7); g.fill(); }
     });
-    // 长椅: 竖路两侧贴花丛边(木条+铁脚)
+    // 长椅: 花丛间草地间隙(木条+铁脚)
     gd.benches.forEach(bn=>{
       g.fillStyle='rgba(0,0,0,.22)'; g.fillRect(bn.x+2,bn.y+4,16,44);
       g.fillStyle='#8a5a34'; g.fillRect(bn.x,bn.y,16,44);

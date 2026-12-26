@@ -127,23 +127,23 @@
   MEMORIAL_WALL.y = MEMORIAL_WALL.baseY - MEMORIAL_WALL.h;
   // 东侧篮球场区：位置按 SCALE，场地宽 x1.2、高 x1.3
   var COURTS = { x: 1440, y: 430, w: 820, h: 250 }; // 小操场(南北两宿舍之间, 与宿舍同宽对齐, 东缘2260在大道路西)
-  /* 大花园（卫星图「花园」标红一大块, 用户 2026-12-26: 不是小花坛, 是挺大的园）:
-     西侧支路(x1220-1340)不压 —— 花园整块在支路西侧,
-     食堂收窄(东缘910)让位, 园西留50px通道, 园东缘贴直路西缘;
-     北抵小卖部门前路(y920-1000)以南, 南抵横路(y1580)以北。
-     园内十字小路(竖路接门前路/横路, 横路东口直通南北直路)可穿行,
-     四块花丛(beds)才碰撞, 小路/园口不挡。面积 260x520 不变。 */
-  var GARDEN = { id:'garden', label:'花园', x:960, y:1030, w:260, h:520 };
+  /* 大花园（用户 2026-12-26 20:59 红框: 「这个花园改到这么到」「里面没有道」）:
+     红框西起原花园西缘x960, 东到主直路西缘x1557(红框东线贴主直路,
+     主直路x1557-1677定死不动、不进园), 北沿原花园北缘y1030,
+     南到横路(y1580)以北y1550。原西侧支路(x1220-1340)穿园段和
+     园内十字铺装小路全部去掉, 东边草地并入, 整片连成一块花园,
+     里面没有道 —— 只有花丛/树/长椅, 花丛之间留草地间隙可走。
+     食堂收窄(东缘910)让位, 园西留50px通道。面积 597x520。 */
+  var GARDEN = { id:'garden', label:'花园', x:960, y:1030, w:597, h:520 };
   GARDEN.cx = GARDEN.x + GARDEN.w / 2; GARDEN.cy = GARDEN.y + GARDEN.h / 2;
-  GARDEN.pathV = { x:GARDEN.cx - 35, y:GARDEN.y, w:70, h:GARDEN.h };        // 竖小路 x1055-1125
-  GARDEN.pathH = { x:GARDEN.x, y:GARDEN.cy - 35, w:GARDEN.w, h:70 };        // 横小路 y1255-1325
-  GARDEN.beds = [                                                            // 四块花丛(碰撞)
-    { x:978, y:1048, w:77, h:207 }, { x:1125, y:1048, w:77, h:207 },
-    { x:978, y:1325, w:77, h:207 }, { x:1125, y:1325, w:77, h:207 }];
-  GARDEN.trees = [ { x:1017, y:1120 }, { x:1163, y:1180 }, { x:1017, y:1430 },
-                   { x:1163, y:1490 }, { x:1163, y:1100 }, { x:1017, y:1500 } ];
-  GARDEN.benches = [ { x:1037, y:1160 }, { x:1127, y:1160 },                 // 竖路两侧长椅(贴花丛边)
-                     { x:1037, y:1420 }, { x:1127, y:1420 } ];
+  GARDEN.beds = [                                                            // 六块花丛(碰撞), 间隙草地可走
+    { x:978, y:1048, w:170, h:207 }, { x:1188, y:1048, w:170, h:207 }, { x:1398, y:1048, w:141, h:207 },
+    { x:978, y:1325, w:170, h:207 }, { x:1188, y:1325, w:170, h:207 }, { x:1398, y:1325, w:141, h:207 }];
+  GARDEN.trees = [ { x:1030, y:1120 }, { x:1260, y:1180 }, { x:1460, y:1120 },
+                   { x:1030, y:1430 }, { x:1260, y:1490 }, { x:1460, y:1430 },
+                   { x:1100, y:1500 }, { x:1330, y:1100 } ];
+  GARDEN.benches = [ { x:1158, y:1160 }, { x:1368, y:1160 },                // 花丛间草地间隙长椅
+                     { x:1158, y:1420 }, { x:1368, y:1420 } ];
   // 南北大道（东南门正对, 向北到小操场南）: 西侧建筑东缘须 < AVENUE.x
   var AVENUE = { x:2380, y:680, w:140, h:1740 };
   /* 打水水管处（用户 2026-12-26 红圈: 食堂西南、沿西墙到初中部教学楼西端;
@@ -211,8 +211,9 @@
     // 实验楼/宿舍南楼收窄东让、电话亭全在路东草地、栅栏贴 teach-1 西缘,
     // 路面不被任何建筑/亭/栏杆/宣传栏/路灯压住。
     { id:'market-south-road', label:'小卖部主直路', kind:'road', x:1557, y:905, w:120, h:1235, vert:true },
-    // 西侧支路(原西边直路保留为普通路): 花园东侧南北向, 南抵教学楼北墙
-    { id:'west-lane-road', label:'西侧支路', kind:'road', x:1220, y:905, w:120, h:893, vert:true },
+    // 西侧支路南段(用户2026-12-26: 花园扩到红框, 里面没有道 —— 穿园段
+    // x1220-1340,y905-1660全部去掉并入花园; 只留横路以南到教学楼北墙一段)
+    { id:'west-lane-road', label:'西侧支路', kind:'road', x:1220, y:1660, w:120, h:138, vert:true },
     // 横路: 西端止于水管排东侧(x166), 与西侧长路交叉连通, 东到育才街
     { id:'cross-road', label:'横路', kind:'road', x:166, y:1580, w:3334, h:80, vert:false },
     // 教学楼南侧横路: 西接西侧长路南端, 东到育才街, 各教学楼门前空地接它
@@ -227,9 +228,7 @@
     { id:'teach-1-apron', label:'教学楼门前空地', kind:'apron', x:1215, y:2003, w:90, h:57, vert:true },
     { id:'teach-2-apron', label:'教学楼门前空地', kind:'apron', x:1930, y:2003, w:90, h:57, vert:true },
     { id:'teach-3-apron', label:'教学楼门前空地', kind:'apron', x:2905, y:2003, w:90, h:57, vert:true },
-    // 花园南北园口接路(园内十字小路见 GARDEN)
-    { id:'garden-north-path', label:'花园北口路', kind:'path', x:1045, y:1000, w:90, h:30, vert:true },
-    { id:'garden-south-path', label:'花园南口路', kind:'path', x:1045, y:1550, w:90, h:30, vert:true },
+    // 花园里面没有道: 原南北园口接路一并去掉
     // 小操场东南角接大道(原草地断口)
     { id:'courts-connector', label:'小操场接大道', kind:'apron', x:2260, y:640, w:260, h:80, vert:false },
     // 留言墙北侧空地接教学楼南侧路; 作者 NPC 东侧小广场接大道
@@ -348,7 +347,7 @@
   }
 
   // 大门石柱 + 雕像基座 + 乒乓球台 + 绿化带 + 铁栅栏碰撞（小矩形，玩家可绕行）
-  var EXTRA_COLLIDERS = GARDEN.beds.map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; }) // 大花园花丛碰撞(十字小路可走)
+  var EXTRA_COLLIDERS = GARDEN.beds.map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; }) // 大花园花丛碰撞(花丛间草地可走, 园内无道)
    .concat(WATER_PIPES.segments.map(function (s) { // 水管排水槽薄碰撞(东侧通道可走)
      return { x:WATER_PIPES.x, y:s.y, w:WATER_PIPES.w, h:s.h }; }))
    .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
