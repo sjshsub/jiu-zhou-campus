@@ -1253,7 +1253,7 @@ function drawWaterPipe(g, p) {
   g.fillStyle = 'rgba(235,250,255,.95)';
   [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
 }
-/* teach-2西缘铁栅栏(整排一整条连到厕所北墙, 只最下面门洞常开):
+/* teach-1西缘铁栅栏(整排一整条连到厕所北墙, 只最下面门洞常开):
    细竖杆均匀分布+两道横杆+立柱对齐栅栏线; 按小段分深度排序绘制
    (drawLabFenceRange), 玩家在栅栏任一段南北/东西时遮挡正确, 不整排
    一个深度; 杆高30/杆宽2.5 不压路面不穿电话亭/墙体。 */
@@ -1286,7 +1286,7 @@ function drawLabFenceRange(g, y0, y1) {           // 画栅栏本体一小段 y0
     if (py >= y0 && py < y1) drawLabFencePost(g, cx, py);
   if (lf.gate.y >= y0 && lf.gate.y < y1) drawLabFencePost(g, cx, lf.gate.y);
 }
-function drawLabFenceGate(g) {                    // 最下面常开门: 门扇贴西侧本体(主路南端以南)+南端门柱接厕所墙
+function drawLabFenceGate(g) {                    // 最下面常开门: 门扇贴西侧本体+南端门柱接厕所墙
   const lf = M.LAB_FENCE, cx = lf.x + lf.w / 2, leaf = lf.leaf;
   const lx = leaf.x + leaf.w / 2;                 // 门扇中心线(栅栏西侧)
   g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(lx + 3, leaf.y, 4, leaf.h);
