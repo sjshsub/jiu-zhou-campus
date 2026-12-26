@@ -1253,7 +1253,7 @@ function drawWaterPipe(g, p) {
   g.fillStyle = 'rgba(235,250,255,.95)';
   [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
 }
-/* 实验楼西侧铁栅栏(整排一整条连到教学楼北墙, 只最下面门洞常开):
+/* 主直路西侧铁栅栏(整排一整条连到教学楼北墙, 只最下面门洞常开):
    细竖杆均匀分布+两道横杆+立柱对齐栅栏线; 按小段分深度排序绘制
    (drawLabFenceRange), 玩家在栅栏任一段南北/东西时遮挡正确, 不整排
    一个深度; 杆高30/杆宽2.5 不压路面不穿停车区/电话亭/墙体。 */
@@ -1286,9 +1286,9 @@ function drawLabFenceRange(g, y0, y1) {           // 画栅栏本体一小段 y0
     if (py >= y0 && py < y1) drawLabFencePost(g, cx, py);
   if (lf.gate.y >= y0 && lf.gate.y < y1) drawLabFencePost(g, cx, lf.gate.y);
 }
-function drawLabFenceGate(g) {                    // 最下面常开门: 门扇贴东侧本体+南端门柱接教学楼墙
+function drawLabFenceGate(g) {                    // 最下面常开门: 门扇贴西侧本体(不压主路)+南端门柱接教学楼墙
   const lf = M.LAB_FENCE, cx = lf.x + lf.w / 2, leaf = lf.leaf;
-  const lx = leaf.x + leaf.w / 2;                 // 门扇中心线(栅栏东侧)
+  const lx = leaf.x + leaf.w / 2;                 // 门扇中心线(栅栏西侧)
   g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(lx + 3, leaf.y, 4, leaf.h);
   g.fillStyle = '#333c45';                        // 门扇两道横框(与本体横杆同高)
   g.fillRect(lx - 1.5, leaf.y - 23, 3, leaf.h);
@@ -1305,8 +1305,8 @@ function drawLabFenceGate(g) {                    // 最下面常开门: 门扇�
   g.fillRect(lx - 2.5, leaf.y - 36, 5, 36);
   g.fillRect(lx - 2.5, leaf.y + leaf.h - 36, 5, 36);
   g.fillStyle = '#4a545f';
-  g.fillRect(cx, leaf.y + leaf.h - 26, lx - cx, 3);   // 合页横档(门柱->门扇)
-  g.fillRect(cx, leaf.y + leaf.h - 12, lx - cx, 3);
+  g.fillRect(Math.min(cx, lx), leaf.y + leaf.h - 26, Math.abs(lx - cx), 3); // 合页横档(门柱->门扇)
+  g.fillRect(Math.min(cx, lx), leaf.y + leaf.h - 12, Math.abs(lx - cx), 3);
 }
 function labFenceDepthItems() {                   // 栅栏分段深度项: 本体每26一小段 + 门扇一段
   const lf = M.LAB_FENCE, items = [];
@@ -1382,7 +1382,7 @@ function drawGround(g, cam) {
   };
   // 道路网(数据驱动, 见 map-data ROADS): 先门前空地/小路, 再铺装路, 交叉口连通
   M.ROADS.filter(r => r.kind !== 'road').forEach(r => pavement(r.x, r.y, r.w, r.h));
-  // 小卖部南北直路最后画: 与门前路/横路交叉口不被横路路缘切断, 一整条路面无缝通到底
+  // 小卖部主直路最后画: 与门前路/横路交叉口不被横路路缘切断, 一整条路面无缝通到小卖部
   M.ROADS.filter(r => r.kind === 'road' && r.id !== 'market-south-road')
     .forEach(r => road(r.x, r.y, r.w, r.h, r.vert));
   M.ROADS.filter(r => r.id === 'market-south-road')
@@ -1447,7 +1447,7 @@ function drawGround(g, cam) {
   g.fillStyle='#8f979e'; g.fillRect(3500,M.WORLD.minY,100,M.WORLD.h);
   g.save(); g.translate(3552,1300); g.rotate(Math.PI/2); g.fillStyle='#fff'; g.font='bold 34px sans-serif'; g.textAlign='center'; g.fillText('育 才 街',0,0); g.restore();
   // 综合楼前广场：沥青渐变 + 方砖缝 + 白标线 + 中央圆纹
-  // 大花园（卫星图标红一大块, 整块在小卖部南北直路西侧不压路）: 石台沿+四块花丛+十字小路+树+长椅
+  // 大花园（卫星图标红一大块, 整块在西侧支路西侧不压路）: 石台沿+四块花丛+十字小路+树+长椅
   (()=>{ const gd=M.GARDEN;
     g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(gd.x+6,gd.y+8,gd.w-6,gd.h); // 影不溢到东边直路
     gradRect(g,gd.x,gd.y,gd.w,gd.h,'#b8b0a0','#9d9688');              // 石砌台沿
@@ -4286,7 +4286,7 @@ function frame(now) {
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
       .concat([{ y: M.AUTHOR_NPC.y, authorNpc: true }])
       .concat(M.WATER_PIPES.pipes.map(p => ({ y: p.y + 20, waterPipe: p })))
-      .concat(labFenceDepthItems()) // 实验楼西栅栏分段深度(不整排一个深度)
+      .concat(labFenceDepthItems()) // 主路西侧栅栏分段深度(不整排一个深度)
       .concat(M.PHONE_BOOTHS.map(b => ({ y: b.y + b.h, phoneBooth: b })))
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
