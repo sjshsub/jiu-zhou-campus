@@ -58,7 +58,15 @@
     building({ id:'sports-equip', label:'体育器材室', cx:2180, cy:2400, w:170, h:120, floors:1, roof:'#7a8aa0', facade:'#ecefe8' }),
     building({ id:'gate-se', label:'东南门', cx:2450, cy:2420, w:260, h:110, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'guard-room', label:'门岗警卫室', cx:2720, cy:2400, w:170, h:120, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
-    building({ id:'bike-shed', label:'车棚', cx:3200, cy:2350, w:600, h:170, floors:1, roof:'#3f6fb5', facade:'#efe3cb', special:'shed' }),
+    building({ id:'bike-shed', label:'车棚', cx:3120, cy:2465, w:400, h:130, floors:1, roof:'#3f6fb5', facade:'#efe3cb', special:'shed' }),
+    // 医务室(卫星图红框, 东南角贴东墙/育才街, 东南门东北): L形低层 ——
+    // 东西向长条主体 + 东端往南拐一段; shapeRects 为真实轮廓(碰撞/绘制/minimap),
+    // x/y/w/h 为外接框。原车棚位置让位: 车棚缩小南移到医务室西南, 保留不删。
+    { id:'clinic', label:'医务室', x:2950, y:2180, w:530, h:300, floors:1,
+      roof:'#b8c4c8', facade:'#f4f6f2', special:'clinic',
+      shapeRects:[{ x:2950, y:2180, w:530, h:150 },      // 东西向长条主体
+                  { x:3360, y:2330, w:120, h:150 }] },  // 东端往南拐
+
     { id:'wall', label:'留言墙', x:WALL.x, y:WALL.y, w:WALL.w, h:WALL.h, floors:0, special:'wall' }
   ];
 
@@ -111,29 +119,107 @@
   MEMORIAL_WALL.y = MEMORIAL_WALL.baseY - MEMORIAL_WALL.h;
   // 东侧篮球场区：位置按 SCALE，场地宽 x1.2、高 x1.3
   var COURTS = { x: 1440, y: 430, w: 820, h: 250 }; // 小操场(南北两宿舍之间, 与宿舍同宽对齐, 东缘2260在大道路西)
-  // 正方形花坛（卫星图「花园」: 食堂东、实验楼西）260x260, 四周留通道绕行, 整坛碰撞
-  var GARDEN = { id:'garden', label:'花园', x:1195, y:1120, w:260, h:260 };
+  /* 大花园（卫星图「花园」标红一大块, 用户 2026-12-26: 不是小花坛, 是挺大的园）:
+     食堂东、实验楼西的空地尽量占满 —— 北抵小卖部门前路(y920-1000)以南,
+     南抵横路(y1580)以北, 东西与食堂/实验楼各留 45px 通道绕行。
+     园内十字小路(竖路接门前路/横路, 横路通东西两侧)可穿行,
+     四块花丛(beds)才碰撞, 小路/园口不挡。面积 260x520, 为旧花坛 2 倍。 */
+  var GARDEN = { id:'garden', label:'花园', x:1195, y:1030, w:260, h:520 };
   GARDEN.cx = GARDEN.x + GARDEN.w / 2; GARDEN.cy = GARDEN.y + GARDEN.h / 2;
+  GARDEN.pathV = { x:GARDEN.cx - 35, y:GARDEN.y, w:70, h:GARDEN.h };        // 竖小路 x1290-1360
+  GARDEN.pathH = { x:GARDEN.x, y:GARDEN.cy - 35, w:GARDEN.w, h:70 };        // 横小路 y1255-1325
+  GARDEN.beds = [                                                            // 四块花丛(碰撞)
+    { x:1213, y:1048, w:77, h:207 }, { x:1360, y:1048, w:77, h:207 },
+    { x:1213, y:1325, w:77, h:207 }, { x:1360, y:1325, w:77, h:207 }];
+  GARDEN.trees = [ { x:1252, y:1120 }, { x:1398, y:1180 }, { x:1252, y:1430 },
+                   { x:1398, y:1490 }, { x:1398, y:1100 }, { x:1252, y:1500 } ];
+  GARDEN.benches = [ { x:1272, y:1160 }, { x:1362, y:1160 },                 // 竖路两侧长椅(贴花丛边)
+                     { x:1272, y:1420 }, { x:1362, y:1420 } ];
   // 南北大道（东南门正对, 向北到小操场南）: 西侧建筑东缘须 < AVENUE.x
   var AVENUE = { x:2380, y:680, w:140, h:1740 };
-  /* 打水水管处（用户 2026-12-26 红圈: 食堂西南、沿西墙到初中部教学楼西端）:
-     只有一排竖着的水管, 没有房子/棚顶。贴西墙南北向一排立管+龙头+水槽,
-     横路(y1580-1660)处断开不压路面, 分南北两段; 每段薄碰撞, 东侧留通道
-     沿墙南北走、能站到管前打水。原食堂西的蓝顶水管房已删, 原地为草地通道。 */
+  /* 打水水管处（用户 2026-12-26 红圈: 食堂西南、沿西墙到初中部教学楼西端;
+     后又要求「把这俩水管处连起来」）: 只有一排竖着的水管, 没有房子/棚顶。
+     贴西墙南北向一整排立管+龙头+水槽, 横路(y1580-1660)处不再断开,
+     中间补管、水槽/地坪连续; 水管 x84-150 在西侧长路(x156-246)西边,
+     横路西端止于 x166, 不压路面。薄碰撞, 东侧通道全程可走、能站管前打水。 */
   var WATER_PIPES = { id:'water-pipes', label:'打水水管处', x:84, w:66,
-    segments:[{ y:1405, h:170 }, { y:1695, h:280 }], pipes:[] };
-  [1435, 1490, 1545, 1725, 1780, 1835, 1890, 1945].forEach(function (py) {
-    WATER_PIPES.pipes.push({ x:112, y:py });
-  });
+    segments:[{ y:1405, h:570 }], pipes:[] };   // 一整段 y1405-1975
+  for (var wpi = 0; wpi < 10; wpi++)            // 10 根, 间距 55 一致(含横路处两根)
+    WATER_PIPES.pipes.push({ x:112, y:1435 + wpi * 55 });
   /* 西侧长路（用户 2026-12-26: 西边一条长路往北延伸, 大操场北挪600后通到操场）:
      南北向主段贴食堂/初中部教学楼西侧、水管排东侧 (x156-246, 宽90),
      南端到水管排南端/初中部教学楼南一带 (y1975), 穿横路(y1580-1660)连通,
      往北直通挪后操场南边; 北端折向东 (y250-340, 操场南缘200以南),
      接到去大操场小门/TRACK_PATH (x422-478,y200-340), 路面连续进操场。
      不压食堂(x250起)/水管(x84-150)/花坛, 其余建筑不动。 */
-  var WEST_ROAD = { id:'west-road', label:'西侧长路', x:156, y:250, w:90, h:1725,
-    segments:[{ x:156, y:250, w:90, h:1725, vert:true },      // 南北主段 y250-1975
+  var WEST_ROAD = { id:'west-road', label:'西侧长路', x:156, y:250, w:90, h:1890,
+    segments:[{ x:156, y:250, w:90, h:1890, vert:true },      // 南北主段 y250-2140(南接教学楼南侧横路)
               { x:156, y:250, w:322, h:90, vert:false }] };   // 北端东折段 x156-478, 接操场小门过道
+
+  /* ---------- 道路网（用户 2026-12-26: 路正对小卖部 + 把路都让开、优化细节） ----------
+     数据驱动: 前端按此绘制、minimap 同步、测试校验连通/不压建筑。
+     kind: road=铺装路(路缘+中线), path=门前小路, apron=门前空地/广场(素面铺装)。
+     原则: 路不钻楼底、不压停车区/宣传栏/花园; 每栋入口有路面直达最近的路;
+     交叉口路面连通无草地断口。建筑坐标一律未动。 */
+  var ROADS = [
+    // 小卖部门前路: 东西向正对店门(门 x1280,y905), 北缘贴宿舍/初中部宿舍南墙,
+    // 东通大道/育才街; 西端经门前空地+食堂北侧路接西侧长路
+    { id:'market-front', label:'小卖部门前路', kind:'road', x:1150, y:920, w:2350, h:80, vert:false },
+    { id:'market-west-lane', label:'食堂北侧路', kind:'road', x:156, y:860, w:989, h:80, vert:false },
+    { id:'market-apron', label:'小卖部门前空地', kind:'apron', x:1040, y:905, w:375, h:35, vert:false },
+    // 横路: 西端止于水管排东侧(x166), 与西侧长路交叉连通, 东到育才街
+    { id:'cross-road', label:'横路', kind:'road', x:166, y:1580, w:3334, h:80, vert:false },
+    // 教学楼南侧横路: 西接西侧长路南端, 东到育才街, 各教学楼门前空地接它
+    { id:'south-lane', label:'教学楼南侧路', kind:'road', x:156, y:2060, w:3344, h:80, vert:false },
+    // 教学楼之间南北支路: 横路南下穿教学楼间隙(原 x1550 路钻楼底, 已改到间隙里),
+    // 正对厕所北侧, 南接教学楼南侧路
+    { id:'teach-spur', label:'教学楼间支路', kind:'road', x:1580, y:1580, w:75, h:560, vert:true },
+    // 各入口门前小路/空地
+    { id:'canteen-path', label:'食堂门前路', kind:'path', x:655, y:1360, w:90, h:220, vert:true },
+    { id:'lab-path', label:'实验楼门前路', kind:'path', x:1835, y:1413, w:90, h:167, vert:true },
+    { id:'main-path', label:'综合楼门前路', kind:'path', x:3005, y:1423, w:90, h:157, vert:true },
+    { id:'dorm-a-apron', label:'宿舍北楼门前空地', kind:'apron', x:1805, y:380, w:90, h:50, vert:true },
+    { id:'teach-junior-apron', label:'初中部教学楼门前空地', kind:'apron', x:555, y:2003, w:90, h:57, vert:true },
+    { id:'teach-1-apron', label:'教学楼门前空地', kind:'apron', x:1230, y:2003, w:90, h:57, vert:true },
+    { id:'teach-2-apron', label:'教学楼门前空地', kind:'apron', x:1915, y:2003, w:90, h:57, vert:true },
+    { id:'teach-3-apron', label:'教学楼门前空地', kind:'apron', x:2905, y:2003, w:90, h:57, vert:true },
+    // 花园南北园口接路(园内十字小路见 GARDEN)
+    { id:'garden-north-path', label:'花园北口路', kind:'path', x:1280, y:1000, w:90, h:30, vert:true },
+    { id:'garden-south-path', label:'花园南口路', kind:'path', x:1280, y:1550, w:90, h:30, vert:true },
+    // 小操场东南角接大道(原草地断口)
+    { id:'courts-connector', label:'小操场接大道', kind:'apron', x:2260, y:640, w:260, h:80, vert:false },
+    // 留言墙北侧空地接教学楼南侧路; 作者 NPC 东侧小广场接大道
+    { id:'wall-apron', label:'留言墙前空地', kind:'apron', x:2170, y:2140, w:220, h:45, vert:false },
+    { id:'author-plaza', label:'大道东侧小广场', kind:'apron', x:2520, y:2140, w:240, h:120, vert:false },
+    // 厕所: 东侧小路南下 + 南侧门前空地(男女门都在南侧)
+    { id:'wc-east-path', label:'厕所东侧路', kind:'path', x:1830, y:2140, w:80, h:330, vert:true },
+    { id:'wc-apron', label:'厕所门前空地', kind:'apron', x:1190, y:2435, w:720, h:75, vert:false },
+    // 器材室/门岗门前空地 + 门岗西侧小路(东南门与警卫室之间)
+    { id:'sports-apron', label:'器材室门前空地', kind:'apron', x:1830, y:2460, w:490, h:50, vert:false },
+    { id:'guard-path', label:'门岗西侧路', kind:'path', x:2585, y:2140, w:45, h:370, vert:true },
+    { id:'guard-apron', label:'门岗门前空地', kind:'apron', x:2580, y:2460, w:320, h:50, vert:false },
+    // 医务室西侧小路(教学楼南侧路南下) + 门前走廊(医务室南门/车棚北口共用)
+    { id:'clinic-lane', label:'医务室西侧路', kind:'path', x:2860, y:2140, w:90, h:260, vert:true },
+    { id:'clinic-corridor', label:'医务室门前走廊', kind:'apron', x:2860, y:2330, w:500, h:70, vert:false },
+    // 东门/东北门西侧接育才街小路
+    { id:'gate-east-path', label:'东门小路', kind:'path', x:3440, y:795, w:60, h:125, vert:true },
+    { id:'gate-ne-path', label:'东北门小路', kind:'path', x:3440, y:375, w:60, h:230, vert:true }
+  ];
+  /* 停车区: 让开小卖部门前路 —— 北区(宿舍南/实验楼北)北缘退到门前路南缘 y1000,
+     车位排数不变(上下两排, 只是车位进深略收); 实验楼前一排不变, 正门通道留空 */
+  var PARKING_LOTS = [
+    { id:'lot-north', x:1500, y:1000, w:760, h:180, rows:[[1008,76],[1172,-76]], label:'停车区', labelX:1880, labelY:1098 },
+    { id:'lot-north-east', x:2535, y:1000, w:200, h:173, rows:[[1008,74],[1165,-74]] },
+    { id:'lot-front-west', x:1500, y:1435, w:285, h:130, rows:[[1445,108]], label:'停车区', labelX:1640, labelY:1500 },
+    { id:'lot-front-east', x:1975, y:1435, w:285, h:130, rows:[[1445,108]] },
+    { id:'lot-front-far-east', x:2535, y:1435, w:120, h:130, rows:[[1445,108]] }
+  ];
+  // 宣传栏: 大道西侧教学楼北侧空地, 南移让开横路(原第一块压横路南缘)
+  var NOTICE_BOARDS = [ { x:2268, y:1700 }, { x:2268, y:1760 }, { x:2268, y:1820 } ];
+  // 路灯: 沿大道/西侧长路/横路/南侧路路边草地, 不占路面/停车区/建筑(原长江坐标已弃)
+  var LAMPS = [ [2355,760],[2545,820],[2355,1240],[2545,1340],[2355,1900],[2545,1900],
+                [2355,2280],[2545,2320],[258,420],[258,760],[140,1240],[2900,1025],
+                [1000,1565],[2850,1565],[700,2040],[1500,2040],[2750,2040] ];
 
   /* ---------- 互动运动区 ----------
      乒乓球桌：中部老师宿舍（teacher-mid）北侧空地，12 张浅灰石质球台
@@ -227,7 +313,7 @@
   }
 
   // 大门石柱 + 雕像基座 + 乒乓球台 + 绿化带 + 铁栅栏碰撞（小矩形，玩家可绕行）
-  var EXTRA_COLLIDERS = [{ x:GARDEN.x, y:GARDEN.y, w:GARDEN.w, h:GARDEN.h }] // 正方形花坛碰撞
+  var EXTRA_COLLIDERS = GARDEN.beds.map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; }) // 大花园花丛碰撞(十字小路可走)
    .concat(WATER_PIPES.segments.map(function (s) { // 水管排水槽薄碰撞(东侧通道可走)
      return { x:WATER_PIPES.x, y:s.y, w:WATER_PIPES.w, h:s.h }; }))
    .concat(TT_TABLES.map(function (t) { return { x:t.x, y:t.y, w:t.w, h:t.h }; }))
@@ -247,9 +333,12 @@
         pillars.push({ x:px - 5, y:b.y + b.h - 16, w:10, h:10 });
       }
     });
-    return BUILDINGS.filter(function (b) { return b.special !== 'shed'; })
-      .map(function (b) { return { x:b.x, y:b.y, w:b.w, h:b.h }; })
-      .concat(pillars).concat(EXTRA_COLLIDERS);
+    var rects = [];
+    BUILDINGS.filter(function (b) { return b.special !== 'shed'; }).forEach(function (b) {
+      // L形医务室按真实轮廓两段碰撞, 拐角内侧空地可走
+      (b.shapeRects || [b]).forEach(function (r) { rects.push({ x:r.x, y:r.y, w:r.w, h:r.h }); });
+    });
+    return rects.concat(pillars).concat(EXTRA_COLLIDERS);
   }
   // 圆（玩家）与矩形碰撞，r 为玩家半径；围墙内缩随 SCALE 放大
   var INSET = 56;
@@ -281,7 +370,8 @@
     sports:    { label:'体育器材室', w:900, h:620, floor:'#d5d8d2', floor2:'#c2c7c0', wall:'#ecefe8', accent:'#7a8aa0' },
     'toilet-m': { label:'男厕所', w:800, h:580, floor:'#e2e8e6', floor2:'#cfdad6', wall:'#eef3f1', accent:'#3a6ea8' },
     'toilet-f': { label:'女厕所', w:800, h:580, floor:'#e8e4e6', floor2:'#d8ced2', wall:'#f3eef0', accent:'#c05a7a' },
-    guard:     { label:'门岗警卫室', w:680, h:520, floor:'#dcc7a4', floor2:'#cdb48e', wall:'#f2e8d2', accent:'#a8432f' }
+    guard:     { label:'门岗警卫室', w:680, h:520, floor:'#dcc7a4', floor2:'#cdb48e', wall:'#f2e8d2', accent:'#a8432f' },
+    clinic:    { label:'医务室', w:940, h:640, floor:'#e6efec', floor2:'#d4e2dc', wall:'#f2f7f4', accent:'#c0392b' }
   };  function buildInterior(type) {
     var t = INTERIOR_TYPES[type];
     var L = { type:type, label:t.label, w:t.w, h:t.h, floor:t.floor, floor2:t.floor2,
@@ -406,6 +496,32 @@
       for (i = 0; i < 4; i++) F('sink', 120 + i * 150, 452, 104, 58);
       F('mirror', 120, 396, 554, 40, { collide:false });
       F('poster', 315, 280, 170, 50, { collide:false, text: male ? '男厕所' : '女厕所' });
+    } else if (type === 'clinic') {
+      // L形分区: 西边长条诊室 + 东边拐角药房/休息区, 隔断留门洞, 南边共用入口
+      F('poster', 180, 36, 240, 62, { collide:false, text:'✚ 医务室' });
+      F('partition', 598, 110, 24, 170);
+      F('partition', 598, 370, 24, 140);
+      // 诊室: 办公桌+校医、两张诊床(可躺)、等候椅(可坐)、洗手池
+      F('desk', 220, 140, 200, 56);
+      NPC(320, 122, '校医', 'doctor',
+        ['同学，哪里不舒服？', '先量个体温吧', '多喝热水，注意休息', '不舒服就躺诊床上歇会儿']);
+      F('sink', 462, 128, 104, 58);
+      [260, 392].forEach(function (by, r) {
+        F('bed', 70, by, 190, 82);
+        Seat('clinic-bed-' + r, 210, by + 41, 'lie', 'rest', '躺下休息', 'right', 292, by + 41);
+      });
+      [292, 424].forEach(function (by, r) {
+        F('bench', 340, by, 190, 46);
+        Seat('clinic-wait-' + r, 435, by + 72, 'sit', 'rest', '坐下等候', 'up', 435, by + 104);
+      });
+      // 拐角药房/休息区: 药柜x2、休息床、长椅
+      F('medicine', 660, 60, 220, 64);
+      F('medicine', 660, 156, 220, 64);
+      F('poster', 690, 248, 160, 50, { collide:false, text:'按时吃药' });
+      F('bed', 660, 330, 190, 82);
+      Seat('clinic-rest-bed', 800, 371, 'lie', 'rest', '躺下休息', 'right', 882, 371);
+      F('bench', 660, 462, 190, 46);
+      Seat('clinic-rest-bench', 755, 534, 'sit', 'rest', '坐下休息', 'up', 755, 566);
     } else if (type === 'guard') {
       F('desk', 240, 190, 200, 60);
       Seat('guard-chair', 340, 276, 'sit', 'rest', '坐下值班', 'up', 424, 276);
@@ -424,7 +540,7 @@
     return { 'dorm-a':'dorm8', 'dorm-b':'dorm8', 'junior-dorm':'dorm8',
       'teach-junior':'classroom', 'teach-1':'classroom', 'teach-2':'classroom', 'teach-3':'classroom',
       canteen:'canteen', market:'market', lab:'lab', main:'hall',
-      'sports-equip':'sports', 'guard-room':'guard' }[id] || null;
+      'sports-equip':'sports', 'guard-room':'guard', clinic:'clinic' }[id] || null;
   }
   // 可进入建筑的门（南侧中部；连通长楼两段各一扇，场景独立）
   var ENTRANCES = [];
@@ -440,6 +556,11 @@
     }
     var type = interiorTypeOf(b.id);
     if (!type) return;
+    if (b.id === 'clinic') {
+      // L形医务室门在长条主体南立面西段, 朝门前走廊(通西侧小路/大道/东南门)
+      ENTRANCES.push({ id:b.id, building:b.id, label:'医务室', type:type, doorX:3100, doorY:2330 });
+      return;
+    }
     ENTRANCES.push({ id:b.id, building:b.id,
       label: b.id === 'market' ? '小卖部·眼镜店' : b.label, type:type,
       doorX: Math.round(b.x + b.w / 2), doorY: b.y + b.h });
@@ -485,7 +606,7 @@
   return { SCALE:SCALE, WORLD:WORLD, SPAWN:SPAWN, WALL:WALL, AUTHOR_NPC:AUTHOR_NPC, BUILDINGS:BUILDINGS,
            CHECKINS:CHECKINS, checkinById:checkinById,
            PHOTO_SPOTS:PHOTO_SPOTS, photoSpotById:photoSpotById,
-           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
+           TRACK_GATE:TRACK_GATE, TRACK_PATH:TRACK_PATH, GARDEN:GARDEN, AVENUE:AVENUE, WATER_PIPES:WATER_PIPES, WEST_ROAD:WEST_ROAD, ROADS:ROADS, PARKING_LOTS:PARKING_LOTS, NOTICE_BOARDS:NOTICE_BOARDS, LAMPS:LAMPS, STATUE:STATUE, MEMORIAL_WALL:MEMORIAL_WALL, GAOKAO_SIGN:GAOKAO_SIGN, FRUIT_STALLS:FRUIT_STALLS, TRACK:TRACK, TRACK_FLAG:TRACK_FLAG, COURTS:COURTS, TT_TABLES:TT_TABLES,
            GREENBELT:GREENBELT, FENCE:FENCE, PHONE_WALLS:PHONE_WALLS,
            phoneWallById:phoneWallById, phoneById:phoneById, nearPhoneWall:nearPhoneWall, BASKETBALL:BASKETBALL, BADMINTON:BADMINTON,
            ZONES:ZONES, zoneById:zoneById, nearZone:nearZone, zoneSpot:zoneSpot,
