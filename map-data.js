@@ -53,9 +53,10 @@
     // 实验楼西端收窄/东移让主直路(东缘2260不变, 西缘1684在路东, 门cx1972朝南)
     building({ id:'lab', label:'实验楼', cx:1972, cy:1300, w:576, h:225, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'main', label:'综合楼', cx:3050, cy:1300, w:760, h:245, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
-    building({ id:'teach-junior', label:'初中部教学楼', cx:600, cy:1900, w:700, h:205, floors:5, roof:'#3f6fb5', facade:'#f2c94c', style:'yellow' }),
+    // 教学楼层数(用户2026-12-26: 除东南L楼两层外, 其他教学楼都是三楼)
+    building({ id:'teach-junior', label:'初中部教学楼', cx:600, cy:1900, w:700, h:205, floors:3, roof:'#3f6fb5', facade:'#f2c94c', style:'yellow' }),
     // 两栋教学楼各收窄让主直路从楼间笔直穿过(间隙1550-1685, 路1557-1677)
-    building({ id:'teach-1', label:'教学楼', cx:1260, cy:1900, w:580, h:205, floors:4, roof:'#e58aa5', facade:'#f4b183', style:'peach' }),
+    building({ id:'teach-1', label:'教学楼', cx:1260, cy:1900, w:580, h:205, floors:3, roof:'#e58aa5', facade:'#f4b183', style:'peach' }),
     building({ id:'teach-2', label:'教学楼', cx:1975, cy:1900, w:580, h:205, floors:3, roof:'#6e3328', facade:'#9c4a36', style:'peach' }),
     building({ id:'teach-3', label:'教学楼', cx:2950, cy:1900, w:650, h:205, floors:3, roof:'#6e3328', facade:'#a6533d', style:'peach' }),
     // 厕所挪到小人站处(用户2026-12-26: 原来弄错楼了): 粉顶教学楼
@@ -411,7 +412,8 @@
     'toilet-m': { label:'男厕所', w:800, h:580, floor:'#e2e8e6', floor2:'#cfdad6', wall:'#eef3f1', accent:'#3a6ea8' },
     'toilet-f': { label:'女厕所', w:800, h:580, floor:'#e8e4e6', floor2:'#d8ced2', wall:'#f3eef0', accent:'#c05a7a' },
     guard:     { label:'门岗警卫室', w:680, h:520, floor:'#dcc7a4', floor2:'#cdb48e', wall:'#f2e8d2', accent:'#a8432f' },
-    clinic:    { label:'医务室', w:940, h:640, floor:'#e6efec', floor2:'#d4e2dc', wall:'#f2f7f4', accent:'#c0392b' }
+    // 东南L楼连通室内: 西教室+东医务室同一scene, 隔断走廊门洞互通, 双室外门
+    'teach-clinic': { label:'教学楼·医务室', w:1480, h:700, floor:'#dcc79e', floor2:'#d0b98c', wall:'#f4ecd6', accent:'#a6533d' }
   };  function buildInterior(type) {
     var t = INTERIOR_TYPES[type];
     var L = { type:type, label:t.label, w:t.w, h:t.h, floor:t.floor, floor2:t.floor2,
@@ -536,32 +538,55 @@
       for (i = 0; i < 4; i++) F('sink', 120 + i * 150, 452, 104, 58);
       F('mirror', 120, 396, 554, 40, { collide:false });
       F('poster', 315, 280, 170, 50, { collide:false, text: male ? '男厕所' : '女厕所' });
-    } else if (type === 'clinic') {
-      // L形分区: 西边长条诊室 + 东边拐角药房/休息区, 隔断留门洞, 南边共用入口
-      F('poster', 180, 36, 240, 62, { collide:false, text:'✚ 医务室' });
-      F('partition', 598, 110, 24, 170);
-      F('partition', 598, 370, 24, 140);
-      // 诊室: 办公桌+校医、两张诊床(可躺)、等候椅(可坐)、洗手池
-      F('desk', 220, 140, 200, 56);
-      NPC(320, 122, '校医', 'doctor',
+    } else if (type === 'teach-clinic') {
+      // L楼连在一起: 西边教室(教学楼主体) + 东边医务室(拐角段一层),
+      // 中间隔断留走廊门洞(y290-410)互通; 双室外门同scene, 各自spawn/exit
+      L.spawn = { x:460, y:622 }; L.exit = { x:460, y:664, r:125 };
+      L.exits = [
+        { x:460, y:664, r:125, doorX:3100, doorY:2330, label:'教学楼' },
+        { x:1200, y:664, r:125, doorX:3420, doorY:2480, label:'医务室' }
+      ];
+      // 分区地坪(不碰撞): 教室暖色 / 走廊 / 医务室浅绿
+      F('zonefloor', 36, 36, 860, 628, { collide:false, color:'rgba(220,199,158,.55)' });
+      F('zonefloor', 920, 36, 524, 628, { collide:false, color:'rgba(214,232,224,.75)' });
+      F('zonefloor', 896, 290, 24, 120, { collide:false, color:'rgba(190,170,140,.9)' });
+      // 西: 教室
+      F('poster', 90, 36, 90, 60, { collide:false, text:'教室' });
+      F('blackboard', 220, 30, 480, 92, { collide:false });
+      F('lectern', 400, 140, 120, 52);
+      NPC(362, 168, '老师', 'teacher',
+        ['同学们，翻开课本第 42 页', '这道题谁来回答一下？', '注意听讲，记好笔记', '下课前我们小测一下']);
+      F('flag', 760, 36, 90, 60, { collide:false });
+      [150, 370, 590, 790].forEach(function (ccx, c) {
+        [248, 348, 448, 548].forEach(function (ry, r) {
+          F('desk', ccx - 62, ry - 24, 124, 48);
+          Seat('desk-' + r + '-' + c, ccx, ry + 44, 'sit', 'listen', '坐下听课', 'up',
+               ccx + (c === 3 ? -86 : 86), ry + 44);
+        });
+      });
+      // 中间隔断 + 走廊门洞(门洞上方挂牌, 两侧可走通)
+      F('partition', 896, 110, 24, 180);
+      F('partition', 896, 410, 24, 210);
+      F('poster', 828, 196, 160, 50, { collide:false, text:'走廊 → 医务室' });
+      F('poster', 936, 196, 160, 50, { collide:false, text:'← 教室' });
+      // 东: 医务室(诊桌+校医、诊床可躺、等候椅可坐、药柜、洗手池)
+      F('poster', 1020, 36, 240, 62, { collide:false, text:'✚ 医务室' });
+      F('desk', 980, 140, 180, 56);
+      NPC(1070, 122, '校医', 'doctor',
         ['同学，哪里不舒服？', '先量个体温吧', '多喝热水，注意休息', '不舒服就躺诊床上歇会儿']);
-      F('sink', 462, 128, 104, 58);
+      F('sink', 1200, 128, 104, 58);
+      F('medicine', 1300, 60, 140, 64);
+      F('medicine', 1300, 156, 140, 64);
       [260, 392].forEach(function (by, r) {
-        F('bed', 70, by, 190, 82);
-        Seat('clinic-bed-' + r, 210, by + 41, 'lie', 'rest', '躺下休息', 'right', 292, by + 41);
+        F('bed', 960, by, 190, 82);
+        Seat('clinic-bed-' + r, 1100, by + 41, 'lie', 'rest', '躺下休息', 'right', 1182, by + 41);
       });
       [292, 424].forEach(function (by, r) {
-        F('bench', 340, by, 190, 46);
-        Seat('clinic-wait-' + r, 435, by + 72, 'sit', 'rest', '坐下等候', 'up', 435, by + 104);
+        F('bench', 1200, by, 190, 46);
+        Seat('clinic-wait-' + r, 1295, by + 72, 'sit', 'rest', '坐下等候', 'up', 1295, by + 96);
       });
-      // 拐角药房/休息区: 药柜x2、休息床、长椅
-      F('medicine', 660, 60, 220, 64);
-      F('medicine', 660, 156, 220, 64);
-      F('poster', 690, 248, 160, 50, { collide:false, text:'按时吃药' });
-      F('bed', 660, 330, 190, 82);
-      Seat('clinic-rest-bed', 800, 371, 'lie', 'rest', '躺下休息', 'right', 882, 371);
-      F('bench', 660, 462, 190, 46);
-      Seat('clinic-rest-bench', 755, 534, 'sit', 'rest', '坐下休息', 'up', 755, 566);
+      F('bench', 1200, 540, 190, 46);
+      Seat('clinic-rest-bench', 1295, 612, 'sit', 'rest', '坐下休息', 'up', 1295, 640);
     } else if (type === 'guard') {
       F('desk', 240, 190, 200, 60);
       Seat('guard-chair', 340, 276, 'sit', 'rest', '坐下值班', 'up', 424, 276);
@@ -610,11 +635,13 @@
     if (b.id === 'teach-se') {
       // L楼两层教学楼: 教学楼门在长条主体南立面西段朝门前走廊, 进教室;
       // 只有拐过去那一小段(东端南拐)第一层是医务室: 医务室门开在拐角段
-      // 南立面朝车棚南侧空地(西立面贴车棚只剩40px), 进诊室。两入口分开、scene 分开,
-      // 出口按进入站位(returnX/Y)回各自门前
-      ENTRANCES.push({ id:b.id, building:b.id, scene:b.id, label:'教学楼', type:'classroom', doorX:3100, doorY:2330 });
-      ENTRANCES.push({ id:'clinic', building:b.id, scene:'clinic', label:'医务室', type:'clinic',
-        doorX:3420, doorY:2480 });
+      // 南立面朝车棚南侧空地(西立面贴车棚只剩40px), 进诊室。
+      // 连在一起: 两门同一scene/同一连通室内(teach-clinic), 教室与医务室
+      // 隔断走廊门洞互通; 各门spawn在对应分区, 出口回各自门前
+      ENTRANCES.push({ id:b.id, building:b.id, scene:b.id, label:'教学楼', type:'teach-clinic',
+        doorX:3100, doorY:2330, spawnX:460, spawnY:622 });
+      ENTRANCES.push({ id:'clinic', building:b.id, scene:b.id, label:'医务室', type:'teach-clinic',
+        doorX:3420, doorY:2480, spawnX:1200, spawnY:622 });
       return;
     }
     ENTRANCES.push({ id:b.id, building:b.id,
