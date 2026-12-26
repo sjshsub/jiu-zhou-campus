@@ -67,11 +67,12 @@
     building({ id:'gate-se', label:'东南门', cx:2450, cy:2420, w:260, h:110, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'guard-room', label:'门岗警卫室', cx:2720, cy:2400, w:170, h:120, floors:1, roof:'#a8432f', facade:'#f7ecd8' }),
     building({ id:'bike-shed', label:'车棚', cx:3120, cy:2465, w:400, h:130, floors:1, roof:'#3f6fb5', facade:'#efe3cb', special:'shed' }),
-    // 医务室(卫星图红框, 东南角贴东墙/育才街, 东南门东北): L形低层 ——
-    // 东西向长条主体 + 东端往南拐一段; shapeRects 为真实轮廓(碰撞/绘制/minimap),
-    // x/y/w/h 为外接框。原车棚位置让位: 车棚缩小南移到医务室西南, 保留不删。
-    { id:'clinic', label:'医务室', x:2950, y:2180, w:530, h:300, floors:1,
-      roof:'#b8c4c8', facade:'#f4f6f2', special:'clinic',
+    // 东南角 L 楼(卫星图红框, 贴东墙/育才街, 东南门东北): 整栋是两层
+    // 教学楼(用户2026-12-26: L楼是教学楼两层的), 只有拐过去那一小段
+    // (东端南拐)第一层是医务室; shapeRects 为真实轮廓(碰撞/绘制/minimap),
+    // x/y/w/h 为外接框。车棚在西南, 保留不删。
+    { id:'teach-se', label:'教学楼', x:2950, y:2180, w:530, h:300, floors:2,
+      roof:'#6e3328', facade:'#a6533d', style:'peach', special:'teach-clinic',
       shapeRects:[{ x:2950, y:2180, w:530, h:150 },      // 东西向长条主体
                   { x:3360, y:2330, w:120, h:150 }] },  // 东端往南拐
 
@@ -242,9 +243,11 @@
     { id:'sports-apron', label:'器材室门前空地', kind:'apron', x:2095, y:2475, w:530, h:35, vert:false },
     { id:'guard-path', label:'门岗西侧路', kind:'path', x:2585, y:2140, w:45, h:370, vert:true },
     { id:'guard-apron', label:'门岗门前空地', kind:'apron', x:2580, y:2460, w:320, h:50, vert:false },
-    // 医务室西侧小路(教学楼南侧路南下) + 门前走廊(医务室南门/车棚北口共用)
-    { id:'clinic-lane', label:'医务室西侧路', kind:'path', x:2860, y:2140, w:90, h:260, vert:true },
-    { id:'clinic-corridor', label:'医务室门前走廊', kind:'apron', x:2860, y:2330, w:500, h:70, vert:false },
+    // L楼教学楼西侧小路(教学楼南侧路南下) + 门前走廊(教学楼南门/车棚北口共用)
+    // + 拐角段医务室南门前空地(车棚南侧通道东延到拐角段南立面, 接门岗空地)
+    { id:'clinic-lane', label:'教学楼西侧路', kind:'path', x:2860, y:2140, w:90, h:260, vert:true },
+    { id:'clinic-corridor', label:'教学楼门前走廊', kind:'apron', x:2860, y:2330, w:500, h:70, vert:false },
+    { id:'clinic-apron', label:'医务室门前空地', kind:'apron', x:2860, y:2480, w:620, h:50, vert:false },
     // 东门/东北门西侧接育才街小路
     { id:'gate-east-path', label:'东门小路', kind:'path', x:3440, y:795, w:60, h:125, vert:true },
     { id:'gate-ne-path', label:'东北门小路', kind:'path', x:3440, y:375, w:60, h:230, vert:true }
@@ -577,7 +580,7 @@
     return { 'dorm-a':'dorm8', 'dorm-b':'dorm8', 'junior-dorm':'dorm8',
       'teach-junior':'classroom', 'teach-1':'classroom', 'teach-2':'classroom', 'teach-3':'classroom',
       canteen:'canteen', market:'market', lab:'lab', main:'hall',
-      'sports-equip':'sports', 'guard-room':'guard', clinic:'clinic' }[id] || null;
+      'sports-equip':'sports', 'guard-room':'guard', 'teach-se':'classroom' }[id] || null;
   }
   // 可进入建筑的门（南侧；宿舍楼左右双门进同一室内，其余南侧中部单门）
   var ENTRANCES = [];
@@ -604,9 +607,14 @@
       });
       return;
     }
-    if (b.id === 'clinic') {
-      // L形医务室门在长条主体南立面西段, 朝门前走廊(通西侧小路/大道/东南门)
-      ENTRANCES.push({ id:b.id, building:b.id, label:'医务室', type:type, doorX:3100, doorY:2330 });
+    if (b.id === 'teach-se') {
+      // L楼两层教学楼: 教学楼门在长条主体南立面西段朝门前走廊, 进教室;
+      // 只有拐过去那一小段(东端南拐)第一层是医务室: 医务室门开在拐角段
+      // 南立面朝车棚南侧空地(西立面贴车棚只剩40px), 进诊室。两入口分开、scene 分开,
+      // 出口按进入站位(returnX/Y)回各自门前
+      ENTRANCES.push({ id:b.id, building:b.id, scene:b.id, label:'教学楼', type:'classroom', doorX:3100, doorY:2330 });
+      ENTRANCES.push({ id:'clinic', building:b.id, scene:'clinic', label:'医务室', type:'clinic',
+        doorX:3420, doorY:2480 });
       return;
     }
     ENTRANCES.push({ id:b.id, building:b.id,
