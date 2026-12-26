@@ -1318,36 +1318,60 @@ function labFenceDepthItems() {                   // 栅栏分段深度项: 本�
   items.push({ y: lf.y + lf.h, labFenceGatePost: true });
   return items;
 }
-/* 电话亭(不是小房子): 顶棚+玻璃隔板+电话机, 无室内入口 */
+/* 黄色校园电话(不是小房子): 按长江校园黄电话机型重建模——
+   黄色机身+黑听筒+线绳+小屏幕+3x4圆按键+支架底座, 黄色亭顶/立柱, 无室内入口 */
 function drawPhoneBooth(g, b) {
   const cx = b.x + b.w / 2, by = b.y + b.h;               // 基底参与深度排序
   g.fillStyle = 'rgba(0,0,0,.25)';
   g.beginPath(); g.ellipse(cx + 4, by + 4, 30, 8, 0, 0, 7); g.fill();
   g.fillStyle = '#9aa0a4'; g.fillRect(b.x - 3, by - 6, b.w + 6, 8);       // 水泥基座
-  g.fillStyle = 'rgba(160,205,225,.55)';                                   // 玻璃隔板
-  g.fillRect(b.x + 4, by - 72, b.w - 8, 66);
-  g.fillStyle = 'rgba(255,255,255,.35)';                                   // 玻璃反光斜纹
-  g.beginPath(); g.moveTo(b.x + 10, by - 8); g.lineTo(b.x + 24, by - 70);
-  g.lineTo(b.x + 31, by - 70); g.lineTo(b.x + 17, by - 8); g.closePath(); g.fill();
-  g.fillStyle = '#2e6f6a';                                                 // 亭框立柱
-  g.fillRect(b.x + 2, by - 74, 5, 70); g.fillRect(b.x + b.w - 7, by - 74, 5, 70);
-  g.fillRect(cx - 2, by - 74, 4, 70);
-  g.fillStyle = '#245a56'; g.fillRect(b.x + 2, by - 40, b.w - 4, 4);       // 中横档
-  // 电话机: 机身+听筒+按键格+小台
-  g.fillStyle = '#39424c'; g.fillRect(cx - 11, by - 62, 22, 34);
-  g.fillStyle = '#22282f'; g.fillRect(cx - 16, by - 60, 6, 26);            // 听筒
-  g.fillStyle = '#c8ccd2'; g.fillRect(cx - 6, by - 58, 12, 8);             // 显示屏
-  g.fillStyle = '#8a929a';
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++)
-    g.fillRect(cx - 6 + c * 5, by - 46 + r * 5, 3.4, 3.4);                 // 按键
-  g.fillStyle = '#6d7a82'; g.fillRect(cx - 15, by - 26, 30, 4);            // 小台
-  // 顶棚+招牌
-  g.fillStyle = '#1f8a80'; g.fillRect(b.x - 5, by - 92, b.w + 10, 12);     // 顶棚
-  g.fillStyle = '#27a89a'; g.fillRect(b.x - 5, by - 92, b.w + 10, 4);
-  g.fillStyle = '#f7f2df'; g.fillRect(cx - 20, by - 80, 40, 13);           // 招牌底
-  g.fillStyle = '#b03a2a'; g.font = 'bold 11px sans-serif';
+  g.fillStyle = '#7d838a'; g.fillRect(b.x - 3, by - 1, b.w + 6, 3);
+  // 背板(浅色墙面感) + 玻璃侧隔板
+  g.fillStyle = '#f2efe6'; g.fillRect(b.x + 5, by - 74, b.w - 10, 68);
+  g.fillStyle = '#e3ded0'; g.fillRect(b.x + 5, by - 14, b.w - 10, 8);     // 背板脚
+  g.strokeStyle = 'rgba(150,145,130,.7)'; g.lineWidth = 1.6;
+  g.strokeRect(b.x + 6, by - 73, b.w - 12, 66);
+  g.fillStyle = 'rgba(160,205,225,.4)';
+  g.fillRect(b.x + 1, by - 70, 4, 62); g.fillRect(b.x + b.w - 5, by - 70, 4, 62);
+  // 黄色亭框立柱 + 中横档
+  g.fillStyle = '#d98e0a';
+  g.fillRect(b.x + 1, by - 76, 5, 72); g.fillRect(b.x + b.w - 6, by - 76, 5, 72);
+  g.fillStyle = '#f5a623';
+  g.fillRect(b.x + 1, by - 76, 2, 72); g.fillRect(b.x + b.w - 6, by - 76, 2, 72);
+  // 支架: 机身下托架两臂 + 小台面
+  g.fillStyle = '#8a5a00';
+  g.fillRect(cx - 17, by - 24, 5, 12); g.fillRect(cx + 12, by - 24, 5, 12); // 托架臂
+  g.fillStyle = '#6d4c00'; g.fillRect(cx - 19, by - 14, 38, 4);             // 支架底座横梁
+  g.fillStyle = '#a86e00'; g.fillRect(cx - 19, by - 14, 38, 1.6);
+  // 黄色电话机机身(长江黄电话同款: 黄机身/侧面阴影/顶部小天线)
+  const bx = cx - 15, ty = by - 70;
+  g.fillStyle = 'rgba(0,0,0,.18)'; roundRect(g, bx + 3, ty + 4, 32, 46, 7); g.fill();
+  g.fillStyle = '#f5a623'; roundRect(g, bx, ty, 32, 46, 7); g.fill();       // 黄机身
+  g.fillStyle = '#d98e0a'; roundRect(g, bx + 23, ty + 3, 6, 40, 4); g.fill(); // 侧面阴影
+  g.fillStyle = '#ffc95e'; roundRect(g, bx + 2, ty + 2, 10, 42, 5); g.fill(); // 机身高光面
+  g.fillStyle = '#222'; g.fillRect(cx - 2, ty - 6, 4, 7);                    // 顶部小天线
+  g.fillStyle = '#20351f'; g.fillRect(bx + 13, ty + 6, 15, 9);               // 小屏幕
+  g.fillStyle = '#3f6b4a'; g.fillRect(bx + 15, ty + 8, 11, 3);
+  g.fillStyle = '#7dff8a'; g.fillRect(bx + 15, ty + 12, 6, 1.6);
+  g.fillStyle = '#4a3200';                                                   // 按键 3x4 圆键
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++)
+    g.beginPath(), g.arc(bx + 16 + c * 6, ty + 21 + r * 6, 1.9, 0, 7), g.fill();
+  g.fillStyle = '#8a5a00'; g.fillRect(bx + 13, ty + 43, 15, 2);              // 机身下沿
+  // 黑听筒(耳机+话筒两头) + 线绳垂到机身
+  const hx = bx - 4, hy = ty + 5;
+  g.fillStyle = '#1c1c1e'; roundRect(g, hx, hy, 9, 30, 4); g.fill();
+  g.fillRect(hx - 1, hy - 2, 11, 7); g.fillRect(hx - 1, hy + 25, 11, 7);
+  g.fillStyle = '#3a3a3e'; g.fillRect(hx + 1, hy + 6, 2, 18);                // 听筒高光
+  g.strokeStyle = 'rgba(30,30,30,.75)'; g.lineWidth = 1.8;
+  g.beginPath(); g.moveTo(hx + 4, hy + 32);
+  g.quadraticCurveTo(hx - 2, ty + 58, bx + 12, ty + 44); g.stroke();         // 线绳
+  // 黄色顶棚 + 红招牌「电话」
+  g.fillStyle = '#d98e0a'; g.fillRect(b.x - 5, by - 92, b.w + 10, 12);       // 顶棚
+  g.fillStyle = '#f5a623'; g.fillRect(b.x - 5, by - 92, b.w + 10, 5);
+  g.fillStyle = '#b03a2a'; roundRect(g, cx - 20, by - 81, 40, 13, 4); g.fill(); // 招牌
+  g.fillStyle = '#fff'; g.font = 'bold 11px sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('电 话', cx, by - 73);
+  g.fillText('☎ 电 话', cx, by - 74);
 }
 function drawGround(g, cam) {
   const x0 = Math.max(0, cam.x - 60), y0 = Math.max(M.WORLD.minY, cam.y - 60);
@@ -2640,7 +2664,7 @@ function drawMinimap() {
   M.LAB_FENCE.segments.forEach(seg => { mm.beginPath();
     mm.moveTo((seg.x + seg.w / 2) * sx, seg.y * sy);
     mm.lineTo((seg.x + seg.w / 2) * sx, (seg.y + seg.h) * sy); mm.stroke(); });
-  mm.fillStyle = '#1f8a80';                                // 电话亭 x4
+  mm.fillStyle = '#f5a623';                                // 黄色电话 x4
   M.PHONE_BOOTHS.forEach(b => mm.fillRect(b.x * sx, b.y * sy, Math.max(2, b.w * sx), Math.max(2, b.h * sy)));
   mm.fillStyle = '#4e9440';                                // 大花园
   mm.fillRect(M.GARDEN.x * sx, M.GARDEN.y * sy, Math.max(2, M.GARDEN.w * sx), Math.max(2, M.GARDEN.h * sy));
