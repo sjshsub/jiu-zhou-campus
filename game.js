@@ -1253,8 +1253,8 @@ function drawWaterPipe(g, p) {
   g.fillStyle = 'rgba(235,250,255,.95)';
   [[-8,-4],[0,-7],[8,-4]].forEach(d => { g.beginPath(); g.arc(bx + 25 + d[0], by + d[1], 2.2, 0, 7); g.fill(); });
 }
-/* 实验楼西侧铁栅栏+常开栅栏门: 竖杆尖头+两道横杆+立柱;
-   南段门洞敞开, 门扇贴在栅栏西侧(leaf), 门柱在门洞南北两端 */
+/* 实验楼西侧铁栅栏+常开栅栏门(南延连到教学楼北墙): 竖杆尖头+两道横杆+立柱;
+   两处门洞敞开(实验楼南/横路), 门扇贴在栅栏西侧(leaves), 门柱在门洞南北两端 */
 function drawLabFence(g) {
   const lf = M.LAB_FENCE, cx = lf.x + lf.w / 2;
   lf.segments.forEach(seg => {
@@ -1270,21 +1270,24 @@ function drawLabFence(g) {
     g.fillRect(cx - 3, seg.y - 8, 6, seg.h + 8);
     g.fillStyle = '#4a545f'; g.fillRect(cx - 3, seg.y - 30, 2, seg.h + 30); // 横杆高光
   });
-  // 常开门扇: 敞开贴在栅栏西侧, 框+竖杆, 与栅栏本体同高
-  const lfLeaf = lf.leaf;
-  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(lfLeaf.x + 4, lfLeaf.y + 6, lfLeaf.w, lfLeaf.h);
-  g.fillStyle = '#333c45';
-  g.fillRect(lfLeaf.x, lfLeaf.y - 34, 4, lfLeaf.h + 34);            // 门扇西边框
-  g.fillRect(lfLeaf.x, lfLeaf.y - 34, lfLeaf.w, 5);                  // 上横框
-  g.fillRect(lfLeaf.x, lfLeaf.y + lfLeaf.h - 8, lfLeaf.w, 5);        // 下横框
-  g.fillStyle = '#2b3138';
-  for (let y = lfLeaf.y + 12; y < lfLeaf.y + lfLeaf.h - 6; y += 20) { // 门扇竖杆
-    g.fillRect(lfLeaf.x + 5, y - 30, 3.4, 38);
-    g.beginPath(); g.moveTo(lfLeaf.x + 4, y - 30); g.lineTo(lfLeaf.x + 6.7, y - 37);
-    g.lineTo(lfLeaf.x + 9.4, y - 30); g.closePath(); g.fill();
-  }
-  // 立柱/门柱: 栅栏北头、门洞南北两端(粗柱+柱帽+基座)
-  [lf.y, lf.gate.y, lf.gate.y + lf.gate.h].forEach(py => {
+  // 常开门扇 x2: 敞开贴在栅栏西侧, 框+竖杆, 与栅栏本体同高
+  (lf.leaves || [lf.leaf]).forEach(lfLeaf => {
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(lfLeaf.x + 4, lfLeaf.y + 6, lfLeaf.w, lfLeaf.h);
+    g.fillStyle = '#333c45';
+    g.fillRect(lfLeaf.x, lfLeaf.y - 34, 4, lfLeaf.h + 34);            // 门扇西边框
+    g.fillRect(lfLeaf.x, lfLeaf.y - 34, lfLeaf.w, 5);                  // 上横框
+    g.fillRect(lfLeaf.x, lfLeaf.y + lfLeaf.h - 8, lfLeaf.w, 5);        // 下横框
+    g.fillStyle = '#2b3138';
+    for (let y = lfLeaf.y + 12; y < lfLeaf.y + lfLeaf.h - 6; y += 20) { // 门扇竖杆
+      g.fillRect(lfLeaf.x + 5, y - 30, 3.4, 38);
+      g.beginPath(); g.moveTo(lfLeaf.x + 4, y - 30); g.lineTo(lfLeaf.x + 6.7, y - 37);
+      g.lineTo(lfLeaf.x + 9.4, y - 30); g.closePath(); g.fill();
+    }
+  });
+  // 立柱/门柱: 栅栏北头、两处门洞南北两端、教学楼北墙南端(粗柱+柱帽+基座)
+  const postYs = [lf.y, lf.y + lf.h];
+  (lf.gates || [lf.gate]).forEach(gt => { postYs.push(gt.y, gt.y + gt.h); });
+  [...new Set(postYs)].forEach(py => {
     g.fillStyle = '#22282f'; g.fillRect(cx - 5, py - 46, 10, 54);
     g.fillRect(cx - 8, py - 52, 16, 7);
     g.fillStyle = '#8a8f94'; g.fillRect(cx - 9, py + 4, 18, 7);
@@ -2641,7 +2644,7 @@ function drawMinimap() {
   mm.fillStyle = '#4fa8c4';                                // 打水水管排(贴西墙细长条, 非房子)
   M.WATER_PIPES.segments.forEach(seg =>
     mm.fillRect(M.WATER_PIPES.x * sx, seg.y * sy, Math.max(2, M.WATER_PIPES.w * sx), seg.h * sy));
-  mm.strokeStyle = '#22282f'; mm.lineWidth = 1.6;          // 实验楼西栅栏细线(南段门缺口不画)
+  mm.strokeStyle = '#22282f'; mm.lineWidth = 1.6;          // 栅栏细线南延到教学楼(两处门洞缺口不画)
   M.LAB_FENCE.segments.forEach(seg => { mm.beginPath();
     mm.moveTo((seg.x + seg.w / 2) * sx, seg.y * sy);
     mm.lineTo((seg.x + seg.w / 2) * sx, (seg.y + seg.h) * sy); mm.stroke(); });
@@ -4254,7 +4257,7 @@ function frame(now) {
       .concat(visibleTrees.map(t => ({ y: t.y, tree: t })))
       .concat([{ y: M.AUTHOR_NPC.y, authorNpc: true }])
       .concat(M.WATER_PIPES.pipes.map(p => ({ y: p.y + 20, waterPipe: p })))
-      .concat([{ y: M.LAB_FENCE.gate.y + M.LAB_FENCE.gate.h, labFence: true }])
+      .concat([{ y: M.LAB_FENCE.y + M.LAB_FENCE.h, labFence: true }])
       .concat(M.PHONE_BOOTHS.map(b => ({ y: b.y + b.h, phoneBooth: b })))
       .sort((a, b) => a.y - b.y);
     sorted.forEach(it => {
