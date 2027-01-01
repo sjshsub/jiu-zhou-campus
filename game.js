@@ -5075,7 +5075,7 @@ function drawFestival(g) {
     }
   });
   // 横幅：东南门大道北段上空
-  const bx = 2450, by = 1864;
+  const bx = 2450, by = 2235; // 横幅挂东南门大道上空（教学楼前会被楼挡住）
   const bh = fest.blessings ? 108 : 68;
   g.fillStyle = '#c0392b';
   roundRect(g, bx - 430, by - bh / 2, 860, bh, 12); g.fill();
