@@ -515,8 +515,67 @@ function drawShed(g, b) {
   if (b.label) label(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.vertical);
 }
 
+function drawSchoolGate(g, b) {
+  // 东南门(用户2026-12-27: 是大门不是房子): 两根门柱+横梁校名牌+
+  // 伸缩门收在两侧半开, 中间门洞敞开可走通; 无屋顶/窗户/室内入口。
+  // 门柱占地与碰撞 shapeRects 同位(x2320-2366 / x2534-2580),
+  // 横梁只在门洞上方, 小人从门洞过时从梁下穿过不穿模。
+  const [west, east] = b.shapeRects;
+  const cx = b.x + b.w / 2;
+  // 门洞地面: 水泥门槛面与大道衔接(不外扩压两侧草地/门岗路)
+  g.fillStyle = '#cfc9b8'; g.fillRect(west.x + west.w, b.y + 18, east.x - west.x - west.w, b.h - 18);
+  g.strokeStyle = 'rgba(130,122,100,.45)'; g.lineWidth = 2; g.beginPath();
+  for (let x = west.x + west.w + 42; x < east.x; x += 42) { g.moveTo(x, b.y + 18); g.lineTo(x, b.y + b.h); }
+  g.stroke();
+  // 伸缩门: 收拢在两根门柱内侧(半开), 菱形栅格只占柱边, 门洞中间全空
+  [west.x + west.w, east.x].forEach((edge, side) => {
+    const dir = side === 0 ? 1 : -1, gw = 34, gy = b.y + 52, gh = 44;
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(Math.min(edge, edge + dir * gw), gy + gh, gw, 5);
+    g.strokeStyle = '#8d99a6'; g.lineWidth = 3;
+    g.strokeRect(Math.min(edge, edge + dir * gw) + 1.5, gy, gw - 3, gh);
+    g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 3; i++) {
+      const x0 = edge + dir * (i * gw / 3), x1 = edge + dir * ((i + 1) * gw / 3);
+      if (i < 3) { g.moveTo(x0, gy + gh); g.lineTo(x1, gy); g.moveTo(x0, gy); g.lineTo(x1, gy + gh); }
+    }
+    g.stroke();
+    g.fillStyle = '#5d6874'; // 伸缩门小轮
+    g.beginPath(); g.arc(edge + dir * 8, gy + gh + 3, 4, 0, 7);
+    g.arc(edge + dir * (gw - 8), gy + gh + 3, 4, 0, 7); g.fill();
+  });
+  // 门柱: 米白柱身+红砖腰线+柱帽, 柱面竖牌(西:深州市旧州中学 东:东南门)
+  [[west, '深州市旧州中学'], [east, '东南门']].forEach(([p, text]) => {
+    softShadow(g, p.x, p.y + 30, p.w, p.h - 30, .16);
+    gradRect(g, p.x, p.y + 16, p.w, p.h - 16, '#f7ecd8', '#e3d3b4');
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(p.x, p.y + 16, 6, p.h - 16);
+    g.fillStyle = 'rgba(90,70,50,.30)'; g.fillRect(p.x, p.y + p.h - 9, p.w, 9); // 柱脚
+    g.fillStyle = '#a8432f'; g.fillRect(p.x, p.y + 34, p.w, 6);                  // 红腰线
+    gradRect(g, p.x - 4, p.y + 6, p.w + 8, 12, '#b5502f', '#8c3822');            // 柱帽
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(p.x - 4, p.y + 6, p.w + 8, 3);
+    g.fillStyle = '#fdf6e2'; g.fillRect(p.x + 9, p.y + 46, p.w - 18, 52);        // 竖牌
+    g.strokeStyle = 'rgba(168,67,47,.6)'; g.lineWidth = 1.6;
+    g.strokeRect(p.x + 9, p.y + 46, p.w - 18, 52);
+    g.fillStyle = '#a8432f'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const chars = [...text], fs = chars.length > 3 ? 11 : 15;
+    g.font = `bold ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    chars.forEach((ch, i) =>
+      g.fillText(ch, p.x + p.w / 2, p.y + 46 + (i + .5) * 52 / chars.length));
+  });
+  // 横梁: 跨在两柱顶上, 红底金字校名牌(梁下即门洞, 不挡人)
+  gradRect(g, b.x - 6, b.y - 6, b.w + 12, 30, '#b5502f', '#8c3822');
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(b.x - 6, b.y - 6, b.w + 12, 4);
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(b.x - 6, b.y + 20, b.w + 12, 4);
+  g.strokeStyle = '#e8b93c'; g.lineWidth = 2.4;
+  g.strokeRect(b.x + 34, b.y - 2, b.w - 68, 22);
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 17px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('深州市旧州中学', cx, b.y + 10);
+  label(g, b.label, cx, b.y - 32); // 标签在横梁上方, 不挡门洞里的小人
+}
+
 function drawBuilding(g, b, part) {
   litBaseY = part === 'bar' ? b.shapeRects[0].y + b.shapeRects[0].h : b.y + b.h;
+  if (b.special === 'gate') return drawSchoolGate(g, b);
   if (b.special === 'main') return drawMain(g, b);
   if (b.special === 'stone') return drawStone(g, b);
   if (b.special === 'flagstage') return drawFlagStage(g, b);
@@ -4425,11 +4484,12 @@ requestAnimationFrame(frame);
     el.classList.add('done');
     setTimeout(() => el.remove(), 560);
   };
-  el.addEventListener('click', dismiss);
+  // 只能点「跳过」按钮跳过，点开屏其他地方不跳过
+  const skipBtn = $('splash-skip');
+  if (skipBtn) skipBtn.addEventListener('click', dismiss);
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) { setTimeout(dismiss, 250); return; }
-  // 第一幕水印动画约3.05秒，第二幕反诈海报约2.8秒（跳过按钮带倒计时）
-  const skipBtn = $('splash-skip');
+  // 第一幕水印动画约3.05秒，第二幕2027新年图动画约2.8秒（跳过按钮带倒计时）
   setTimeout(() => {
     if (gone) return;
     el.classList.add('act2');
@@ -4977,7 +5037,7 @@ function shanghaiDate() {
 }
 function currentFestival() {
   const { y, m, day } = shanghaiDate();
-  if (m === 1 && day === 1) return { name: '元旦快乐', icon: '🎉', banner: '🎉 元旦快乐 · 新年新气象 🎉' };
+  if (m === 1 && day === 1) return { name: '元旦快乐', icon: '🎆', banner: '🎆 元旦快乐 · 2027 新年新气象 🎆', blessings: ['平安喜乐 · 万事顺遂', '学业进步 · 心想事成', '新的一年 · 一起加油'] };
   if (m === 9 && day === 10) return { name: '教师节快乐', icon: '💐', banner: '💐 教师节快乐 · 感恩老师 💐' };
   if (m === 10 && day >= 1 && day <= 7) return { name: '国庆快乐', icon: '🇨🇳', banner: '🇨🇳 国庆快乐 · 祖国万岁 🇨🇳' };
   if (isDongzhi()) return { name: '冬至快乐', icon: '🥟', banner: '🥟 冬至快乐 · 食堂饺子免费 🥟' };
@@ -4994,11 +5054,11 @@ function drawFestival(g) {
   if (!fest) return;
   const P = v => Math.round(v * M.SCALE);
   const colors = ['#e74c3c', '#f39c12', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6'];
-  // 彩旗串：大门—综合楼中轴大道两侧 + 综合楼前广场横拉
+  // 彩旗串：东南门南北大道两侧横拉（出生点向北一路可见）
   const strings = [
-    [P(1100) - 300, P(2820), P(1100) + 300, P(2820)],
-    [P(1100) - 420, P(2560), P(1100) + 420, P(2560)],
-    [P(1100) - 520, P(2280), P(1100) + 520, P(2280)]
+    [2450 - 330, 2330, 2450 + 330, 2330],
+    [2450 - 390, 2140, 2450 + 390, 2140],
+    [2450 - 450, 1950, 2450 + 450, 1950]
   ];
   strings.forEach(([x1, y1, x2, y2], si) => {
     g.strokeStyle = 'rgba(60,40,20,.7)'; g.lineWidth = 2.4;
@@ -5014,14 +5074,19 @@ function drawFestival(g) {
       g.closePath(); g.fill();
     }
   });
-  // 横幅：综合楼前
-  const bx = P(1100), by = P(2280) - 86;
+  // 横幅：东南门大道北段上空
+  const bx = 2450, by = 1864;
+  const bh = fest.blessings ? 108 : 68;
   g.fillStyle = '#c0392b';
-  roundRect(g, bx - 430, by - 34, 860, 68, 12); g.fill();
-  g.strokeStyle = '#f1c40f'; g.lineWidth = 4; roundRect(g, bx - 430, by - 34, 860, 68, 12); g.stroke();
+  roundRect(g, bx - 430, by - bh / 2, 860, bh, 12); g.fill();
+  g.strokeStyle = '#f1c40f'; g.lineWidth = 4; roundRect(g, bx - 430, by - bh / 2, 860, bh, 12); g.stroke();
   g.fillStyle = '#fff8e1'; g.font = 'bold 40px "PingFang SC","Microsoft YaHei",sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(fest.banner, bx, by + 2);
+  g.fillText(fest.banner, bx, by + (fest.blessings ? -22 : 2));
+  if (fest.blessings) {
+    g.font = 'bold 30px "PingFang SC","Microsoft YaHei",sans-serif'; g.fillStyle = '#ffe9a8';
+    g.fillText(fest.blessings[Math.floor(Date.now() / 4000) % fest.blessings.length], bx, by + 28);
+  }
 }
 
 /* ---------- 网红拍照打卡点 + 怀旧胶片拍照 ----------

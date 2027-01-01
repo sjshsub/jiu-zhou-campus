@@ -170,7 +170,7 @@ body.hide-playing #btn-clinic-talk{display:none!important}
 #watermark{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);z-index:40;pointer-events:none;font-size:12px;letter-spacing:.5px;color:rgba(255,255,255,.92);background:rgba(20,30,45,.38);padding:3px 10px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap}
 
 /* 开屏启动动画 */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:default;
   background:radial-gradient(ellipse 90% 70% at 50% 46%,#1a2636 0%,#0b111c 52%,#04060a 100%);
   opacity:1;transition:opacity .5s ease;will-change:opacity}
 #splash.done{opacity:0;pointer-events:none}
@@ -737,3 +737,27 @@ body.hide-playing #btn-clinic-talk{display:none!important}
 .ms-body p{margin:5px 0 0;font-size:14px;line-height:1.65;opacity:.88}
 .ms-badge{background:#e8437a;color:#fff;font-size:11px;font-weight:800;
   padding:2px 8px;border-radius:999px;vertical-align:2px}
+
+/* 2027 元旦开屏第二幕：新年图动画（慢推近+烟花光点+祝福语），只能点跳过按钮 */
+#splash.act2 .splash-poster{animation:splashPosterZoom 2.8s ease-out both}
+@keyframes splashPosterZoom{0%{transform:scale(1.14);filter:brightness(.75)}45%{filter:brightness(1.12)}100%{transform:scale(1);filter:brightness(1)}}
+.splash-fireworks{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
+#splash.act2 .splash-fireworks{opacity:1}
+.splash-fireworks span{position:absolute;width:7px;height:7px;border-radius:50%;opacity:0;
+  box-shadow:0 0 14px 4px currentColor}
+#splash.act2 .splash-fireworks span{animation:splashFirework 1.15s ease-out infinite}
+.splash-fireworks span:nth-child(1){left:72%;top:24%;color:#ffd166;animation-delay:0s!important}
+.splash-fireworks span:nth-child(2){left:82%;top:42%;color:#ff6b9d;animation-delay:.22s!important}
+.splash-fireworks span:nth-child(3){left:66%;top:58%;color:#6be4ff;animation-delay:.45s!important}
+.splash-fireworks span:nth-child(4){left:28%;top:30%;color:#b388ff;animation-delay:.62s!important}
+.splash-fireworks span:nth-child(5){left:38%;top:70%;color:#7dff9a;animation-delay:.82s!important}
+.splash-fireworks span:nth-child(6){left:88%;top:68%;color:#ffb26b;animation-delay:1s!important}
+@keyframes splashFirework{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(3.2) translateY(-26px)}}
+.splash-blessing{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);z-index:3;
+  transform:translate(-50%,18px);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;
+  padding:10px 18px;border-radius:999px;background:rgba(90,8,8,.58);border:1px solid rgba(255,209,102,.85);
+  color:#fff3c4;font-size:clamp(15px,4.4vw,22px);font-weight:700;letter-spacing:.06em;
+  text-shadow:0 2px 10px rgba(0,0,0,.65);opacity:0;pointer-events:none}
+#splash.act2 .splash-blessing{animation:splashBlessing .9s .25s cubic-bezier(.22,.61,.21,1) both}
+@keyframes splashBlessing{from{opacity:0;transform:translate(-50%,18px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media (prefers-reduced-motion: reduce){#splash.act2 .splash-poster,#splash.act2 .splash-fireworks span,#splash.act2 .splash-blessing{animation:none;opacity:1}}
